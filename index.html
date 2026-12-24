@@ -220,6 +220,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script>
+    // Pega aquí la URL de tu Google Apps Script Web App si deseas enviar a ASISTENCIA_2027
     const APPS_SCRIPT_URL = "";
     const DESTINO_HOJA = "ASISTENCIA_2027";
     const STORAGE_KEY = "asistencia_2027_registros_v1";
@@ -322,7 +323,7 @@
           setScanStatus("No se detectaron cámaras. Usa el registro manual.");
           return;
         }
-        cameras.forEach((cam, idx) => {
+        cameras.forEach(function (cam, idx) {
           const opt = document.createElement("option");
           opt.value = cam.id;
           opt.textContent = cam.label || "Cámara " + (idx + 1);
