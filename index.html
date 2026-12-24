@@ -218,9 +218,8 @@
     </div>
   </div>
 
-  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script>
-    // Pega aquí la URL de tu Google Apps Script Web App si deseas enviar a ASISTENCIA_2027
     const APPS_SCRIPT_URL = "";
     const DESTINO_HOJA = "ASISTENCIA_2027";
     const STORAGE_KEY = "asistencia_2027_registros_v1";
@@ -253,11 +252,13 @@
     let registros = [];
 
     function setLoginStatus(msg) {
-      document.getElementById("login-status").textContent = msg;
+      const el = document.getElementById("login-status");
+      if (el) el.textContent = msg;
     }
 
     function setScanStatus(msg) {
-      document.getElementById("scan-status").textContent = msg;
+      const el = document.getElementById("scan-status");
+      if (el) el.textContent = msg;
     }
 
     function iniciarSesion() {
@@ -268,7 +269,6 @@
         setLoginStatus("Selecciona un usuario.");
         return;
       }
-
       if (!pass) {
         setLoginStatus("Escribe tu clave.");
         return;
@@ -314,7 +314,7 @@
       select.innerHTML = "";
       try {
         if (typeof Html5Qrcode === "undefined") {
-          setScanStatus("No cargó la librería QR. Puedes usar el registro manual.");
+          setScanStatus("No cargó la librería QR. Usa el registro manual.");
           return;
         }
         const cameras = await Html5Qrcode.getCameras();
@@ -325,7 +325,7 @@
         cameras.forEach((cam, idx) => {
           const opt = document.createElement("option");
           opt.value = cam.id;
-          opt.textContent = cam.label || `Cámara ${idx + 1}`;
+          opt.textContent = cam.label || "Cámara " + (idx + 1);
           if (/back|rear|environment|trasera/i.test(opt.textContent)) {
             opt.selected = true;
           }
@@ -333,7 +333,7 @@
         });
         await arrancarCamara();
       } catch (err) {
-        setScanStatus("Permiso de cámara pendiente o bloqueado. Pulsa 'Activar cámara'.");
+        setScanStatus("Permiso de cámara pendiente. Pulsa 'Activar cámara'.");
       }
     }
 
@@ -354,13 +354,13 @@
           source,
           {
             fps: 10,
-            qrbox: (viewfinderWidth, viewfinderHeight) => {
-              const size = Math.max(180, Math.min(viewfinderWidth, viewfinderHeight) * 0.72);
+            qrbox: function (w, h) {
+              const size = Math.max(180, Math.min(w, h) * 0.72);
               return { width: size, height: size };
             }
           },
           onScanSuccess,
-          () => {}
+          function () {}
         );
         setScanStatus("Cámara activa. Apunta al código QR.");
       } catch (err) {
@@ -385,11 +385,9 @@
       const ahoraMs = Date.now();
       const limpio = (decodedText || "").trim();
       if (!limpio) return;
-
       if (limpio === ultimoCodigo && ahoraMs - ultimoTiempo < 2500) return;
       ultimoCodigo = limpio;
       ultimoTiempo = ahoraMs;
-
       guardarRegistro(limpio);
     }
 
@@ -415,9 +413,9 @@
 
       const registro = {
         usuario: usuarioActual,
-        codigo,
-        dia,
-        hora,
+        codigo: codigo,
+        dia: dia,
+        hora: hora,
         destino: DESTINO_HOJA,
         sync: APPS_SCRIPT_URL ? "Enviando..." : "Local"
       };
@@ -425,7 +423,7 @@
       registros.unshift(registro);
       persistirRegistros();
       renderTabla();
-      setScanStatus(`Registrado: ${codigo} por ${usuarioActual} (${dia} ${hora})`);
+      setScanStatus("Registrado: " + codigo + " por " + usuarioActual + " (" + dia + " " + hora + ")");
 
       if (APPS_SCRIPT_URL) {
         try {
@@ -476,32 +474,34 @@
     function renderTabla() {
       const tbody = document.getElementById("tabla-registros");
       if (!registros.length) {
-        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted); text-align:center;">Sin escaneos todavía.</td></tr>`;
+        tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted); text-align:center;">Sin escaneos todavía.</td></tr>';
         return;
       }
-      tbody.innerHTML = registros.map(r => `
-        <tr>
-          <td>${escaparHTML(r.usuario)}</td>
-          <td>${escaparHTML(r.codigo)}</td>
-          <td>${escaparHTML(r.dia)}</td>
-          <td>${escaparHTML(r.hora)}</td>
-          <td>${escaparHTML(r.sync || "Local")}</td>
-        </tr>
-      `).join("");
+      tbody.innerHTML = registros.map(function (r) {
+        return "<tr>" +
+          "<td>" + escaparHTML(r.usuario) + "</td>" +
+          "<td>" + escaparHTML(r.codigo) + "</td>" +
+          "<td>" + escaparHTML(r.dia) + "</td>" +
+          "<td>" + escaparHTML(r.hora) + "</td>" +
+          "<td>" + escaparHTML(r.sync || "Local") + "</td>" +
+          "</tr>";
+      }).join("");
     }
 
     function exportarCSV() {
       if (!registros.length) return;
       const encabezados = ["Usuario", "Codigo_QR", "Dia", "Hora", "Destino", "Sync"];
-      const filas = registros.map(r => [r.usuario, r.codigo, r.dia, r.hora, r.destino || DESTINO_HOJA, r.sync || "Local"]
-        .map(v => `"${String(v).replace(/"/g, '""')}"`)
-        .join(","));
-      const csv = [encabezados.join(","), ...filas].join("\n");
+      const filas = registros.map(function (r) {
+        return [r.usuario, r.codigo, r.dia, r.hora, r.destino || DESTINO_HOJA, r.sync || "Local"]
+          .map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; })
+          .join(",");
+      });
+      const csv = [encabezados.join(",")].concat(filas).join("\n");
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `asistencia_2027_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = "asistencia_2027_" + new Date().toISOString().slice(0, 10) + ".csv";
       a.click();
       URL.revokeObjectURL(url);
     }
