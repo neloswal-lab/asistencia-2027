@@ -206,7 +206,11 @@
       <div class="alumno-banner" id="alumno-banner">
         <div class="alumno-banner-title">Alumno ingresado</div>
         <div class="alumno-banner-detail" id="alumno-detalle"></div>
-        <button type="button" id="btn-escanear-otro" style="margin:0;">Escanear otro</button>
+        <div class="row">
+          <button type="button" id="btn-escanear-otro" style="margin:0;">Escanear otro</button>
+          <button type="button" class="secondary" id="btn-agregar-manual" style="margin:0;">Agregar otro manual</button>
+          <button type="button" class="secondary" id="btn-cerrar-aviso" style="margin:0;">Cerrar aviso</button>
+        </div>
       </div>
     </div>
 
@@ -214,6 +218,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <h3 style="margin:0;">Registros de asistencia</h3>
         <div class="row" style="width:auto;">
+          <button type="button" class="secondary" id="btn-sync" style="width:auto; margin:0;">Reintentar sync</button>
           <button type="button" class="secondary" id="btn-csv" style="width:auto; margin:0;">Exportar CSV</button>
           <button type="button" class="danger" id="btn-limpiar" style="width:auto; margin:0;">Limpiar</button>
         </div>
@@ -256,6 +261,33 @@
     let ultimoTiempo = 0;
     let pausadoPorLectura = false;
     let registros = [];
+    let audioCtx = null;
+    let sincronizando = false;
+
+    function reproducirBeep() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const ahora = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(980, ahora);
+        osc.frequency.setValueAtTime(1320, ahora + 0.08);
+
+        gain.gain.setValueAtTime(0.001, ahora);
+        gain.gain.exponentialRampToValueAtTime(0.18, ahora + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ahora + 0.22);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(ahora);
+        osc.stop(ahora + 0.24);
+      } catch (_) {}
+    }
 
     function setLoginStatus(msg) {
       document.getElementById("login-status").textContent = msg;
@@ -263,6 +295,10 @@
 
     function setScanStatus(msg) {
       document.getElementById("scan-status").textContent = msg;
+    }
+
+    function guardarStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(registros.slice(0, 500)));
     }
 
     function extraerNombreAlumno(codigo) {
@@ -276,10 +312,7 @@
       const nombre = map.NOM || map.NOMBRE || "";
       const nie = map.NIE ? "NIE: " + map.NIE : "";
       const grado = map.GRD || map.GRADO || "";
-      if (nombre) {
-        return [nombre, grado, nie].filter(Boolean).join(" · ");
-      }
-      return codigo;
+      return nombre ? [nombre, grado, nie].filter(Boolean).join(" · ") : codigo;
     }
 
     function mostrarAlumnoIngresado(codigo, estadoSync) {
@@ -294,6 +327,17 @@
       ultimoCodigo = "";
       document.getElementById("alumno-banner").style.display = "none";
       setScanStatus("Listo para escanear otro código QR.");
+    }
+
+    function agregarOtroManual() {
+      document.getElementById("alumno-banner").style.display = "none";
+      const inp = document.getElementById("codigo-manual");
+      inp.focus();
+      setScanStatus("Escribe el código o carné para registrar manualmente.");
+    }
+
+    function cerrarAviso() {
+      document.getElementById("alumno-banner").style.display = "none";
     }
 
     function iniciarSesion() {
@@ -315,6 +359,7 @@
       document.getElementById("scanner-card").style.display = "block";
       document.getElementById("records-card").style.display = "block";
       cargarRegistros();
+      sincronizarPendientes();
       prepararCamaras();
     }
 
@@ -356,6 +401,7 @@
       if (!clean || (clean === ultimoCodigo && now - ultimoTiempo < 2500)) return;
       ultimoCodigo = clean;
       ultimoTiempo = now;
+      reproducirBeep();
       guardarRegistro(clean);
     }
 
@@ -417,7 +463,45 @@
       const val = inp.value.trim();
       if (!val) return setScanStatus("Escribe un código.");
       inp.value = "";
+      reproducirBeep();
       guardarRegistro(val);
+    }
+
+    async function enviarRegistro(rec) {
+      if (!APPS_SCRIPT_URL) return "Local";
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return "Pendiente";
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            hoja: DESTINO_HOJA,
+            usuario: rec.usuario,
+            codigo: rec.codigo,
+            dia: rec.dia,
+            hora: rec.hora,
+            timestamp: rec.timestamp
+          })
+        });
+        return "Enviado";
+      } catch (_) {
+        return "Pendiente";
+      }
+    }
+
+    async function sincronizarPendientes() {
+      if (sincronizando || !APPS_SCRIPT_URL) return;
+      const pendientes = registros.filter((r) => r.sync === "Pendiente" || r.sync === "Enviando...");
+      if (!pendientes.length) return;
+
+      sincronizando = true;
+      for (const rec of pendientes) {
+        rec.sync = await enviarRegistro(rec);
+        guardarStorage();
+        renderTabla();
+      }
+      sincronizando = false;
     }
 
     async function guardarRegistro(codigo) {
@@ -427,36 +511,17 @@
         codigo,
         dia: now.toLocaleDateString("es-SV"),
         hora: now.toLocaleTimeString("es-SV", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+        timestamp: now.toISOString(),
         sync: APPS_SCRIPT_URL ? "Enviando..." : "Local"
       };
       registros.unshift(rec);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(registros.slice(0, 500)));
+      guardarStorage();
       renderTabla();
       setScanStatus("Registrado: " + codigo);
 
-      if (APPS_SCRIPT_URL) {
-        try {
-          await fetch(APPS_SCRIPT_URL, {
-            method: "POST",
-            mode: "no-cors",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              hoja: DESTINO_HOJA,
-              usuario: rec.usuario,
-              codigo: rec.codigo,
-              dia: rec.dia,
-              hora: rec.hora,
-              timestamp: now.toISOString()
-            })
-          });
-          rec.sync = "Enviado";
-        } catch (_) {
-          rec.sync = "Pendiente";
-        }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(registros.slice(0, 500)));
-        renderTabla();
-      }
-
+      rec.sync = await enviarRegistro(rec);
+      guardarStorage();
+      renderTabla();
       mostrarAlumnoIngresado(codigo, rec.sync);
     }
 
@@ -509,7 +574,7 @@
     function limpiarHistorial() {
       if (!confirm("¿Borrar historial local?")) return;
       registros = [];
-      localStorage.setItem(STORAGE_KEY, "[]");
+      guardarStorage();
       renderTabla();
     }
 
@@ -525,8 +590,12 @@
     document.getElementById("btn-registrar").addEventListener("click", registrarManual);
     document.getElementById("codigo-manual").addEventListener("keydown", (e) => { if (e.key === "Enter") registrarManual(); });
     document.getElementById("btn-escanear-otro").addEventListener("click", escanearOtro);
+    document.getElementById("btn-agregar-manual").addEventListener("click", agregarOtroManual);
+    document.getElementById("btn-cerrar-aviso").addEventListener("click", cerrarAviso);
+    document.getElementById("btn-sync").addEventListener("click", sincronizarPendientes);
     document.getElementById("btn-csv").addEventListener("click", exportarCSV);
     document.getElementById("btn-limpiar").addEventListener("click", limpiarHistorial);
+    window.addEventListener("online", sincronizarPendientes);
   </script>
 </body>
 </html>
