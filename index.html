@@ -60,7 +60,6 @@
     .row { display: flex; gap: 10px; flex-wrap: wrap; }
     .row > * { flex: 1 1 140px; margin-bottom: 0; }
 
-    /* Contenedor adaptado a celular y tablet sin desbordarse */
     .reader-frame {
       position: relative;
       width: 100%;
@@ -99,6 +98,25 @@
       background: #0f172a;
       border: 1px solid var(--border);
       margin-top: 10px;
+      word-break: break-word;
+    }
+    .alumno-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #14532d;
+      border: 1px solid #22c55e;
+      color: #dcfce7;
+    }
+    .alumno-banner-title {
+      font-weight: 800;
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+    .alumno-banner-detail {
+      font-size: 0.9rem;
+      margin-bottom: 10px;
       word-break: break-word;
     }
     .table-wrap { overflow-x: auto; margin-top: 10px; }
@@ -184,6 +202,12 @@
       </div>
 
       <div class="status" id="scan-status">Esperando escaneo...</div>
+
+      <div class="alumno-banner" id="alumno-banner">
+        <div class="alumno-banner-title">Alumno ingresado</div>
+        <div class="alumno-banner-detail" id="alumno-detalle"></div>
+        <button type="button" id="btn-escanear-otro" style="margin:0;">Escanear otro</button>
+      </div>
     </div>
 
     <div class="card" id="records-card" style="display: none;">
@@ -214,7 +238,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script>
-    const APPS_SCRIPT_URL = "";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyGs6AJRQpSFwM2vXU2KqDS0_93DHqt1si3QEmqrl1Xx4p8nVQPd2EQ_5ql-jxlF-WhsQ/exec";
     const DESTINO_HOJA = "ASISTENCIA_2027";
     const STORAGE_KEY = "asistencia_2027_registros_v1";
 
@@ -230,6 +254,7 @@
     let html5QrCode = null;
     let ultimoCodigo = "";
     let ultimoTiempo = 0;
+    let pausadoPorLectura = false;
     let registros = [];
 
     function setLoginStatus(msg) {
@@ -238,6 +263,37 @@
 
     function setScanStatus(msg) {
       document.getElementById("scan-status").textContent = msg;
+    }
+
+    function extraerNombreAlumno(codigo) {
+      const map = {};
+      String(codigo).split("|").forEach((parte) => {
+        const idx = parte.indexOf(":");
+        if (idx > -1) {
+          map[parte.slice(0, idx).trim().toUpperCase()] = parte.slice(idx + 1).trim();
+        }
+      });
+      const nombre = map.NOM || map.NOMBRE || "";
+      const nie = map.NIE ? "NIE: " + map.NIE : "";
+      const grado = map.GRD || map.GRADO || "";
+      if (nombre) {
+        return [nombre, grado, nie].filter(Boolean).join(" · ");
+      }
+      return codigo;
+    }
+
+    function mostrarAlumnoIngresado(codigo, estadoSync) {
+      pausadoPorLectura = true;
+      document.getElementById("alumno-detalle").textContent =
+        extraerNombreAlumno(codigo) + " (" + estadoSync + ")";
+      document.getElementById("alumno-banner").style.display = "block";
+    }
+
+    function escanearOtro() {
+      pausadoPorLectura = false;
+      ultimoCodigo = "";
+      document.getElementById("alumno-banner").style.display = "none";
+      setScanStatus("Listo para escanear otro código QR.");
     }
 
     function iniciarSesion() {
@@ -251,6 +307,8 @@
       if (!ok) return setLoginStatus("Clave incorrecta para " + user + ".");
 
       usuarioActual = user;
+      pausadoPorLectura = false;
+      document.getElementById("alumno-banner").style.display = "none";
       document.getElementById("clave").value = "";
       document.getElementById("usuario-activo").textContent = user;
       document.getElementById("login-card").style.display = "none";
@@ -263,6 +321,8 @@
     async function cerrarSesion() {
       await detenerCamara();
       usuarioActual = "";
+      pausadoPorLectura = false;
+      document.getElementById("alumno-banner").style.display = "none";
       document.getElementById("scanner-card").style.display = "none";
       document.getElementById("records-card").style.display = "none";
       document.getElementById("login-card").style.display = "block";
@@ -290,6 +350,7 @@
     }
 
     function onDecoded(txt) {
+      if (pausadoPorLectura) return;
       const now = Date.now();
       const clean = (txt || "").trim();
       if (!clean || (clean === ultimoCodigo && now - ultimoTiempo < 2500)) return;
@@ -341,7 +402,7 @@
     }
 
     async function leerFotoQR(file) {
-      if (!file) return;
+      if (!file || pausadoPorLectura) return;
       try {
         if (!html5QrCode) html5QrCode = new Html5Qrcode("reader", { verbose: false });
         const result = await html5QrCode.scanFile(file, true);
@@ -376,9 +437,17 @@
       if (APPS_SCRIPT_URL) {
         try {
           await fetch(APPS_SCRIPT_URL, {
-            method: "POST", mode: "no-cors",
+            method: "POST",
+            mode: "no-cors",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ hoja: DESTINO_HOJA, ...rec, timestamp: now.toISOString() })
+            body: JSON.stringify({
+              hoja: DESTINO_HOJA,
+              usuario: rec.usuario,
+              codigo: rec.codigo,
+              dia: rec.dia,
+              hora: rec.hora,
+              timestamp: now.toISOString()
+            })
           });
           rec.sync = "Enviado";
         } catch (_) {
@@ -387,6 +456,8 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(registros.slice(0, 500)));
         renderTabla();
       }
+
+      mostrarAlumnoIngresado(codigo, rec.sync);
     }
 
     function cargarRegistros() {
@@ -453,6 +524,7 @@
     fileInput.addEventListener("change", (e) => leerFotoQR(e.target.files && e.target.files[0]));
     document.getElementById("btn-registrar").addEventListener("click", registrarManual);
     document.getElementById("codigo-manual").addEventListener("keydown", (e) => { if (e.key === "Enter") registrarManual(); });
+    document.getElementById("btn-escanear-otro").addEventListener("click", escanearOtro);
     document.getElementById("btn-csv").addEventListener("click", exportarCSV);
     document.getElementById("btn-limpiar").addEventListener("click", limpiarHistorial);
   </script>
