@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ES">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASISTENCIA QR 2027 - C.E. CANTÓN SAN JOSÉ CORTEZ</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      background: #2f3640;
+      color: #111;
+      margin: 0;
+      padding: 16px;
+      text-transform: uppercase;
+    }
+    .hidden { display: none !important; }
+
+    .box {
+      max-width: 560px;
+      margin: 24px auto;
+      background: #fff;
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+    }
+    h2 { margin: 0 0 6px; color: #0d47a1; font-size: 1.2rem; text-align: center; }
+    .sub { text-align: center; color: #555; font-size: 0.82rem; margin-bottom: 16px; }
+
+    label { display: block; font-size: 0.78rem; font-weight: bold; color: #333; margin-top: 10px; margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #bbb;
+      border-radius: 7px;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 0.92rem;
+      cursor: pointer;
+      text-transform: uppercase;
+      margin-top: 12px;
+      background: #0d47a1;
+      color: #fff;
+    }
+    button:hover { background: #1565c0; }
+    .btn-green { background: #2e7d32; }
+    .btn-green:hover { background: #1b5e20; }
+    .btn-gray { background: #eceff1; color: #222; }
+    .btn-gray:hover { background: #cfd8dc; }
+
+    .err { color: #c62828; font-weight: bold; font-size: 0.85rem; text-align: center; margin-top: 10px; min-height: 18px; }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 2px solid #0d47a1;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .topbar small { font-weight: bold; color: #0d47a1; }
+    .topbar button { width: auto; margin: 0; padding: 7px 12px; font-size: 0.78rem; }
+
+    #reader {
+      width: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid #0d47a1;
+      background: #000;
+    }
+
+    .status-card {
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: 10px;
+      text-align: center;
+      border: 2px solid #cfd8dc;
+      background: #f8fafc;
+    }
+    .status-card.ok {
+      border-color: #2e7d32;
+      background: #e8f5e9;
+      color: #1b5e20;
+    }
+    .status-card.warn {
+      border-color: #ef6c00;
+      background: #fff3e0;
+      color: #e65100;
+    }
+    .status-card.bad {
+      border-color: #c62828;
+      background: #ffebee;
+      color: #b71c1c;
+    }
+    .student-name { font-size: 1.15rem; font-weight: bold; margin: 6px 0; }
+    .student-meta { font-size: 0.84rem; opacity: 0.92; }
+
+    .manual-row { display: flex; gap: 8px; margin-top: 10px; }
+    .manual-row input { flex: 1; }
+    .manual-row button { width: auto; margin: 0; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. ACCESO DE DOCENTES -->
+  <div class="box" id="loginBox">
+    <h2>ESCÁNER DE ASISTENCIA 2027</h2>
+    <div class="sub">C.E. CANTÓN SAN JOSÉ CORTEZ — SOLO DOCENTES</div>
+
+    <label>CLAVE DE DOCENTES</label>
+    <input type="password" id="claveDocente" placeholder="INGRESE CLAVE" autocomplete="off">
+
+    <button class="btn-green" onclick="entrar()">ENTRAR AL ESCÁNER</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+
+  <!-- 2. ESCÁNER FLEXIBLE -->
+  <div class="box hidden" id="scannerBox">
+    <div class="topbar">
+      <div>
+        <div style="font-weight:bold;color:#0d47a1;">ASISTENCIA QR ACTIVA</div>
+        <small>ACCESO DOCENTE VERIFICADO</small>
+      </div>
+      <button class="btn-gray" onclick="salir()">SALIR</button>
+    </div>
+
+    <label>TIPO / OBSERVACIÓN (FLEXIBLE)</label>
+    <select id="tipoRegistro">
+      <option value="ASISTENCIA">ASISTENCIA</option>
+      <option value="ENTRADA">ENTRADA</option>
+      <option value="SALIDA">SALIDA</option>
+      <option value="RETIRO AUTORIZADO">RETIRO AUTORIZADO</option>
+    </select>
+
+    <div style="margin-top:12px;" id="reader"></div>
+
+    <div class="status-card" id="resultadoCard">
+      <div style="font-weight:bold;">LISTO PARA ESCANEAR</div>
+      <div class="student-meta">ACERQUE EL QR DEL CARNÉ 2027 A LA CÁMARA</div>
+    </div>
+
+    <button class="btn-green hidden" id="btnSiguiente" onclick="escanearOtro()">ESCANEAR OTRO</button>
+
+    <div class="manual-row">
+      <input type="text" id="qrManual" placeholder="PEGAR O ESCRIBIR CÓDIGO QR / NIE MANUAL">
+      <button onclick="enviarManual()">REGISTRAR</button>
+    </div>
+
+    <div class="err" id="scanErr"></div>
+  </div>
+
+  <script>
+    const CLAVE_MAESTROS = 'ALF';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzs2S8ScxMH_fPi8cdGMKjTyLoiE48O-Z9RLrn5W2LcjGCj2DFaFDCe3k07JD94fzeBTw/exec';
+    const DOCENTE_DEFAULT = 'DOCENTE';
+
+    let html5QrCode = null;
+    let bloqueado = false;
+    let claveActiva = '';
+
+    function mayus(v) {
+      return (v || '').toString().toUpperCase().trim();
+    }
+
+    function parsearPayloadQR(raw) {
+      const txt = mayus(raw);
+      const out = { raw: txt, nie: '', nombre: '', grado: '', responsable: '', dui: '' };
+      txt.split('|').forEach(part => {
+        const idx = part.indexOf(':');
+        if (idx === -1) return;
+        const k = part.slice(0, idx).trim();
+        const v = part.slice(idx + 1).trim();
+        if (k === 'NIE') out.nie = v;
+        if (k === 'NOM' || k === 'NOMBRE') out.nombre = v;
+        if (k === 'GRD' || k === 'GRADO') out.grado = v;
+        if (k === 'RESP' || k === 'RESPONSABLE') out.responsable = v;
+        if (k === 'DUI') out.dui = v;
+      });
+      if (!out.nie) {
+        const m = txt.match(/\d{5,}/);
+        if (m) out.nie = m[0];
+      }
+      return out;
+    }
+
+    function setCard(tipo, titulo, nombre, meta) {
+      const card = document.getElementById('resultadoCard');
+      card.className = 'status-card ' + (tipo || '');
+      card.innerHTML = `
+        <div style="font-weight:bold;">${titulo}</div>
+        ${nombre ? `<div class="student-name">${nombre}</div>` : ''}
+        ${meta ? `<div class="student-meta">${meta}</div>` : ''}
+      `;
+    }
+
+    async function entrar() {
+      const clave = mayus(document.getElementById('claveDocente').value);
+      const err = document.getElementById('loginErr');
+
+      if (clave !== CLAVE_MAESTROS) {
+        err.textContent = 'CLAVE DE DOCENTES INCORRECTA.';
+        return;
+      }
+
+      claveActiva = clave;
+      err.textContent = '';
+      document.getElementById('loginBox').classList.add('hidden');
+      document.getElementById('scannerBox').classList.remove('hidden');
+
+      await iniciarCamara();
+    }
+
+    async function salir() {
+      await detenerCamara();
+      claveActiva = '';
+      document.getElementById('claveDocente').value = '';
+      document.getElementById('scannerBox').classList.add('hidden');
+      document.getElementById('loginBox').classList.remove('hidden');
+    }
+
+    async function iniciarCamara() {
+      bloqueado = false;
+      document.getElementById('btnSiguiente').classList.add('hidden');
+      document.getElementById('scanErr').textContent = '';
+      setCard('', 'LISTO PARA ESCANEAR', '', 'ACERQUE EL QR DEL CARNÉ 2027 A LA CÁMARA');
+
+      if (typeof Html5Qrcode === 'undefined') {
+        setCard('bad', 'SIN LIBRERÍA DE CÁMARA', '', 'USE EL CAMPO MANUAL O REVISE CONEXIÓN A INTERNET');
+        return;
+      }
+
+      try {
+        if (!html5QrCode) html5QrCode = new Html5Qrcode('reader');
+        const state = html5QrCode.getState ? html5QrCode.getState() : 0;
+        if (state === 2 || state === 3) {
+          await html5QrCode.resume();
+          return;
+        }
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 230, height: 230 } },
+          onScanSuccess,
+          () => {}
+        );
+      } catch (e) {
+        setCard('warn', 'CÁMARA NO DISPONIBLE', '', 'PUEDE REGISTRAR MANUALMENTE ABAJO');
+      }
+    }
+
+    async function detenerCamara() {
+      if (!html5QrCode) return;
+      try {
+        const state = html5QrCode.getState ? html5QrCode.getState() : 0;
+        if (state === 2 || state === 3) await html5QrCode.stop();
+      } catch (_) {}
+    }
+
+    async function pausarCamara() {
+      if (!html5QrCode) return;
+      try {
+        const state = html5QrCode.getState ? html5QrCode.getState() : 0;
+        if (state === 2) await html5QrCode.pause(true);
+      } catch (_) {}
+    }
+
+    async function onScanSuccess(decodedText) {
+      if (bloqueado) return;
+      bloqueado = true;
+      await pausarCamara();
+      await enviarAsistencia(decodedText);
+    }
+
+    async function enviarManual() {
+      const val = document.getElementById('qrManual').value.trim();
+      if (!val) return;
+      bloqueado = true;
+      await pausarCamara();
+      await enviarAsistencia(val);
+      document.getElementById('qrManual').value = '';
+    }
+
+    async function enviarAsistencia(rawPayload) {
+      const tipo = document.getElementById('tipoRegistro').value;
+      const datos = parsearPayloadQR(rawPayload);
+
+      setCard('warn', 'ENVIANDO A SHEETS...', datos.nombre || `NIE: ${datos.nie}`, 'ESPERE UN MOMENTO');
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            clave: claveActiva,
+            docente: DOCENTE_DEFAULT,
+            tipo,
+            nie: datos.nie,
+            nombre: datos.nombre,
+            grado: datos.grado,
+            responsable: datos.responsable,
+            dui: datos.dui,
+            raw: datos.raw
+          })
+        });
+
+        const data = await res.json();
+        if (!data || !data.ok) {
+          setCard('bad', data && data.error ? data.error : 'NO AUTORIZADO / ERROR', '', 'VERIFIQUE LA CLAVE EN APPS SCRIPT');
+        } else {
+          const nombreMostrar = mayus(data.nombre || datos.nombre) || `NIE ${datos.nie}`;
+          const mensaje = mayus(data.mensaje || 'ASISTENCIA ESCANEADA');
+          setCard(
+            'ok',
+            mensaje,
+            nombreMostrar,
+            `NIE: ${datos.nie || '—'} | ${tipo} | ${data.hora || ''}`
+          );
+        }
+      } catch (err) {
+        setCard('bad', 'ERROR DE CONEXIÓN', datos.nombre || '', 'NO SE PUDO CONFIRMAR CON SHEETS');
+      }
+
+      document.getElementById('btnSiguiente').classList.remove('hidden');
+    }
+
+    async function escanearOtro() {
+      await iniciarCamara();
+    }
+  </script>
+</body>
+</html>
