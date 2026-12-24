@@ -1,340 +1,489 @@
 <!DOCTYPE html>
-<html lang="ES">
+<html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ASISTENCIA QR 2027 - C.E. CANTÓN SAN JOSÉ CORTEZ</title>
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asistencia 2027 - Escáner QR</title>
   <style>
-    * { box-sizing: border-box; }
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-hover: #16a34a;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
-      font-family: Arial, sans-serif;
-      background: #2f3640;
-      color: #111;
       margin: 0;
+      background: var(--bg);
+      color: var(--text);
       padding: 16px;
-      text-transform: uppercase;
     }
-    .hidden { display: none !important; }
-
-    .box {
-      max-width: 560px;
-      margin: 24px auto;
-      background: #fff;
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 22px;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+      padding: 18px;
     }
-    h2 { margin: 0 0 6px; color: #0d47a1; font-size: 1.2rem; text-align: center; }
-    .sub { text-align: center; color: #555; font-size: 0.82rem; margin-bottom: 16px; }
-
-    label { display: block; font-size: 0.78rem; font-weight: bold; color: #333; margin-top: 10px; margin-bottom: 4px; }
-    input, select {
+    h1, h2, h3 { margin: 0 0 12px; }
+    label { display: block; font-size: 0.9rem; color: var(--muted); margin-bottom: 6px; }
+    select, input, button {
       width: 100%;
       padding: 11px 12px;
-      border: 1px solid #bbb;
-      border-radius: 7px;
-      font-size: 0.95rem;
-      text-transform: uppercase;
-    }
-
-    button {
-      width: 100%;
-      padding: 12px 16px;
-      border: none;
       border-radius: 8px;
-      font-weight: bold;
-      font-size: 0.92rem;
+      border: 1px solid var(--border);
+      font-size: 1rem;
+      margin-bottom: 12px;
+    }
+    select, input {
+      background: #0f172a;
+      color: var(--text);
+    }
+    button {
+      background: var(--accent);
+      color: #052e16;
+      font-weight: 700;
+      border: none;
       cursor: pointer;
-      text-transform: uppercase;
-      margin-top: 12px;
-      background: #0d47a1;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+    }
+    button.danger {
+      background: var(--danger);
       color: #fff;
     }
-    button:hover { background: #1565c0; }
-    .btn-green { background: #2e7d32; }
-    .btn-green:hover { background: #1b5e20; }
-    .btn-gray { background: #eceff1; color: #222; }
-    .btn-gray:hover { background: #cfd8dc; }
-
-    .err { color: #c62828; font-weight: bold; font-size: 0.85rem; text-align: center; margin-top: 10px; min-height: 18px; }
-
-    .topbar {
+    .row {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      border-bottom: 2px solid #0d47a1;
-      padding-bottom: 10px;
-      margin-bottom: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
-    .topbar small { font-weight: bold; color: #0d47a1; }
-    .topbar button { width: auto; margin: 0; padding: 7px 12px; font-size: 0.78rem; }
-
+    .row > * { flex: 1 1 160px; margin-bottom: 0; }
     #reader {
       width: 100%;
       border-radius: 10px;
       overflow: hidden;
-      border: 2px solid #0d47a1;
       background: #000;
+      min-height: 240px;
     }
-
-    .status-card {
-      margin-top: 14px;
-      padding: 16px;
-      border-radius: 10px;
-      text-align: center;
-      border: 2px solid #cfd8dc;
-      background: #f8fafc;
+    .status {
+      font-size: 0.9rem;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      margin-top: 10px;
     }
-    .status-card.ok {
-      border-color: #2e7d32;
-      background: #e8f5e9;
-      color: #1b5e20;
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 10px;
     }
-    .status-card.warn {
-      border-color: #ef6c00;
-      background: #fff3e0;
-      color: #e65100;
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
     }
-    .status-card.bad {
-      border-color: #c62828;
-      background: #ffebee;
-      color: #b71c1c;
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      white-space: nowrap;
     }
-    .student-name { font-size: 1.15rem; font-weight: bold; margin: 6px 0; }
-    .student-meta { font-size: 0.84rem; opacity: 0.92; }
-
-    .manual-row { display: flex; gap: 8px; margin-top: 10px; }
-    .manual-row input { flex: 1; }
-    .manual-row button { width: auto; margin: 0; }
+    th { background: #0f172a; color: #cbd5e1; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #14532d;
+      color: #86efac;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
+  <div class="container">
+    <!-- LOGIN -->
+    <div class="card" id="login-card">
+      <h1>Asistencia 2027</h1>
+      <p style="color: var(--muted); margin-top: 0;">Selecciona tu usuario e ingresa tu clave para activar el escáner.</p>
 
-  <!-- 1. ACCESO DE DOCENTES -->
-  <div class="box" id="loginBox">
-    <h2>ESCÁNER DE ASISTENCIA 2027</h2>
-    <div class="sub">C.E. CANTÓN SAN JOSÉ CORTEZ — SOLO DOCENTES</div>
+      <label for="usuario">Usuario</label>
+      <select id="usuario">
+        <option value="">-- Selecciona un usuario --</option>
+        <option value="NURIA">NURIA</option>
+        <option value="VIMA">VIMA</option>
+        <option value="CECI">CECI</option>
+        <option value="YOLANDA">YOLANDA</option>
+        <option value="RUBEN">RUBEN</option>
+        <option value="SARA">SARA</option>
+        <option value="LUPE">LUPE</option>
+        <option value="LORENA">LORENA</option>
+        <option value="SAUL">SAUL</option>
+        <option value="TOMAS">TOMAS</option>
+        <option value="SANDRA">SANDRA</option>
+        <option value="INGLES">INGLES</option>
+        <option value="ABDIAS">ABDIAS</option>
+        <option value="OSCAR">OSCAR</option>
+        <option value="DANIELA">DANIELA</option>
+        <option value="CARLOS">CARLOS</option>
+        <option value="ALEX">ALEX</option>
+        <option value="OSLOW">OSLOW</option>
+        <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+      </select>
 
-    <label>CLAVE DE DOCENTES</label>
-    <input type="password" id="claveDocente" placeholder="INGRESE CLAVE" autocomplete="off">
+      <label for="clave">Clave</label>
+      <input type="password" id="clave" placeholder="Escribe tu clave" autocomplete="current-password" />
 
-    <button class="btn-green" onclick="entrar()">ENTRAR AL ESCÁNER</button>
-    <div class="err" id="loginErr"></div>
-  </div>
+      <button type="button" onclick="iniciarSesion()">Ingresar</button>
+      <div class="status" id="login-status">Listo para iniciar sesión.</div>
+    </div>
 
-  <!-- 2. ESCÁNER FLEXIBLE -->
-  <div class="box hidden" id="scannerBox">
-    <div class="topbar">
-      <div>
-        <div style="font-weight:bold;color:#0d47a1;">ASISTENCIA QR ACTIVA</div>
-        <small>ACCESO DOCENTE VERIFICADO</small>
+    <!-- ESCÁNER -->
+    <div class="card" id="scanner-card" style="display: none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        <div>
+          <h2 style="margin:0;">Escáner QR</h2>
+          <small style="color:var(--muted);">Usuario activo: <span class="badge" id="usuario-activo"></span></small>
+        </div>
+        <button type="button" class="secondary" style="width:auto; margin:0;" onclick="cerrarSesion()">Salir</button>
       </div>
-      <button class="btn-gray" onclick="salir()">SALIR</button>
+
+      <label for="camara-select">Cámara</label>
+      <select id="camara-select" onchange="cambiarCamara()"></select>
+
+      <div id="reader"></div>
+
+      <div class="row" style="margin-top: 12px;">
+        <button type="button" onclick="arrancarCamara()">Activar cámara</button>
+        <button type="button" class="secondary" onclick="detenerCamara()">Detener cámara</button>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <label for="codigo-manual">Registro manual (respaldo)</label>
+        <div class="row">
+          <input type="text" id="codigo-manual" placeholder="Código o carné si el QR no lee" />
+          <button type="button" onclick="registrarManual()">Registrar</button>
+        </div>
+      </div>
+
+      <div class="status" id="scan-status">Esperando escaneo...</div>
     </div>
 
-    <label>TIPO / OBSERVACIÓN (FLEXIBLE)</label>
-    <select id="tipoRegistro">
-      <option value="ASISTENCIA">ASISTENCIA</option>
-      <option value="ENTRADA">ENTRADA</option>
-      <option value="SALIDA">SALIDA</option>
-      <option value="RETIRO AUTORIZADO">RETIRO AUTORIZADO</option>
-    </select>
+    <!-- REGISTROS -->
+    <div class="card" id="records-card" style="display: none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <h3 style="margin:0;">Registros de asistencia</h3>
+        <div class="row" style="width:auto;">
+          <button type="button" class="secondary" style="width:auto; margin:0;" onclick="exportarCSV()">Exportar CSV</button>
+          <button type="button" class="danger" style="width:auto; margin:0;" onclick="limpiarHistorial()">Limpiar</button>
+        </div>
+      </div>
 
-    <div style="margin-top:12px;" id="reader"></div>
-
-    <div class="status-card" id="resultadoCard">
-      <div style="font-weight:bold;">LISTO PARA ESCANEAR</div>
-      <div class="student-meta">ACERQUE EL QR DEL CARNÉ 2027 A LA CÁMARA</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Código QR</th>
+              <th>Día</th>
+              <th>Hora</th>
+              <th>Sync</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-registros"></tbody>
+        </table>
+      </div>
     </div>
-
-    <button class="btn-green hidden" id="btnSiguiente" onclick="escanearOtro()">ESCANEAR OTRO</button>
-
-    <div class="manual-row">
-      <input type="text" id="qrManual" placeholder="PEGAR O ESCRIBIR CÓDIGO QR / NIE MANUAL">
-      <button onclick="enviarManual()">REGISTRAR</button>
-    </div>
-
-    <div class="err" id="scanErr"></div>
   </div>
 
+  <script src="https://unpkg.com/html5-qrcode"></script>
   <script>
-    const CLAVE_MAESTROS = 'ALF';
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzs2S8ScxMH_fPi8cdGMKjTyLoiE48O-Z9RLrn5W2LcjGCj2DFaFDCe3k07JD94fzeBTw/exec';
-    const DOCENTE_DEFAULT = 'DOCENTE';
+    // Pega aquí la URL de tu Google Apps Script Web App si deseas enviar a ASISTENCIA_2027
+    const APPS_SCRIPT_URL = "";
+    const DESTINO_HOJA = "ASISTENCIA_2027";
+    const STORAGE_KEY = "asistencia_2027_registros_v1";
 
+    const CLAVES = {
+      "NURIA": "alf1",
+      "VIMA": "alf2",
+      "CECI": "alf3",
+      "YOLANDA": "alf4",
+      "RUBEN": "alf5",
+      "SARA": "alf6",
+      "LUPE": "alf7",
+      "LORENA": "alf8",
+      "SAUL": "alf9",
+      "TOMAS": "alf10",
+      "SANDRA": "alf11",
+      "INGLES": "alf12",
+      "ABDIAS": "alf13",
+      "OSCAR": "alf14",
+      "DANIELA": "alf15",
+      "CARLOS": "alf16",
+      "ALEX": "alf17",
+      "OSLOW": "1982",
+      "ADMINISTRADOR": "1982"
+    };
+
+    let usuarioActual = "";
     let html5QrCode = null;
-    let bloqueado = false;
-    let claveActiva = '';
+    let ultimoCodigo = "";
+    let ultimoTiempo = 0;
+    let registros = [];
 
-    function mayus(v) {
-      return (v || '').toString().toUpperCase().trim();
+    function setLoginStatus(msg) {
+      document.getElementById("login-status").textContent = msg;
     }
 
-    function parsearPayloadQR(raw) {
-      const txt = mayus(raw);
-      const out = { raw: txt, nie: '', nombre: '', grado: '', responsable: '', dui: '' };
-      txt.split('|').forEach(part => {
-        const idx = part.indexOf(':');
-        if (idx === -1) return;
-        const k = part.slice(0, idx).trim();
-        const v = part.slice(idx + 1).trim();
-        if (k === 'NIE') out.nie = v;
-        if (k === 'NOM' || k === 'NOMBRE') out.nombre = v;
-        if (k === 'GRD' || k === 'GRADO') out.grado = v;
-        if (k === 'RESP' || k === 'RESPONSABLE') out.responsable = v;
-        if (k === 'DUI') out.dui = v;
-      });
-      if (!out.nie) {
-        const m = txt.match(/\d{5,}/);
-        if (m) out.nie = m[0];
-      }
-      return out;
+    function setScanStatus(msg) {
+      document.getElementById("scan-status").textContent = msg;
     }
 
-    function setCard(tipo, titulo, nombre, meta) {
-      const card = document.getElementById('resultadoCard');
-      card.className = 'status-card ' + (tipo || '');
-      card.innerHTML = `
-        <div style="font-weight:bold;">${titulo}</div>
-        ${nombre ? `<div class="student-name">${nombre}</div>` : ''}
-        ${meta ? `<div class="student-meta">${meta}</div>` : ''}
-      `;
-    }
+    function iniciarSesion() {
+      const user = document.getElementById("usuario").value;
+      const pass = document.getElementById("clave").value.trim();
 
-    async function entrar() {
-      const clave = mayus(document.getElementById('claveDocente').value);
-      const err = document.getElementById('loginErr');
-
-      if (clave !== CLAVE_MAESTROS) {
-        err.textContent = 'CLAVE DE DOCENTES INCORRECTA.';
+      if (!user) {
+        setLoginStatus("Selecciona un usuario.");
         return;
       }
 
-      claveActiva = clave;
-      err.textContent = '';
-      document.getElementById('loginBox').classList.add('hidden');
-      document.getElementById('scannerBox').classList.remove('hidden');
+      const esperada = CLAVES[user];
+      const esAdmin = user === "OSLOW" || user === "ADMINISTRADOR";
+      const valida = esAdmin ? pass === esperada : pass.toLowerCase() === esperada.toLowerCase();
 
-      await iniciarCamara();
+      if (!valida) {
+        setLoginStatus("Clave incorrecta para " + user + ".");
+        return;
+      }
+
+      usuarioActual = user;
+      document.getElementById("clave").value = "";
+      document.getElementById("usuario-activo").textContent = user;
+      document.getElementById("login-card").style.display = "none";
+      document.getElementById("scanner-card").style.display = "block";
+      document.getElementById("records-card").style.display = "block";
+
+      cargarRegistros();
+      prepararCamaras();
     }
 
-    async function salir() {
+    async function cerrarSesion() {
       await detenerCamara();
-      claveActiva = '';
-      document.getElementById('claveDocente').value = '';
-      document.getElementById('scannerBox').classList.add('hidden');
-      document.getElementById('loginBox').classList.remove('hidden');
+      usuarioActual = "";
+      document.getElementById("scanner-card").style.display = "none";
+      document.getElementById("records-card").style.display = "none";
+      document.getElementById("login-card").style.display = "block";
+      setLoginStatus("Sesión cerrada.");
     }
 
-    async function iniciarCamara() {
-      bloqueado = false;
-      document.getElementById('btnSiguiente').classList.add('hidden');
-      document.getElementById('scanErr').textContent = '';
-      setCard('', 'LISTO PARA ESCANEAR', '', 'ACERQUE EL QR DEL CARNÉ 2027 A LA CÁMARA');
-
-      if (typeof Html5Qrcode === 'undefined') {
-        setCard('bad', 'SIN LIBRERÍA DE CÁMARA', '', 'USE EL CAMPO MANUAL O REVISE CONEXIÓN A INTERNET');
-        return;
-      }
-
+    async function prepararCamaras() {
+      const select = document.getElementById("camara-select");
+      select.innerHTML = "";
       try {
-        if (!html5QrCode) html5QrCode = new Html5Qrcode('reader');
-        const state = html5QrCode.getState ? html5QrCode.getState() : 0;
-        if (state === 2 || state === 3) {
-          await html5QrCode.resume();
+        const cameras = await Html5Qrcode.getCameras();
+        if (!cameras || cameras.length === 0) {
+          setScanStatus("No se detectaron cámaras. Usa el registro manual.");
           return;
         }
+        cameras.forEach((cam, idx) => {
+          const opt = document.createElement("option");
+          opt.value = cam.id;
+          opt.textContent = cam.label || `Cámara ${idx + 1}`;
+          if (/back|rear|environment|trasera/i.test(opt.textContent)) {
+            opt.selected = true;
+          }
+          select.appendChild(opt);
+        });
+        await arrancarCamara();
+      } catch (err) {
+        setScanStatus("Permiso de cámara pendiente o bloqueado en el navegador. Pulsa 'Activar cámara'.");
+      }
+    }
+
+    async function arrancarCamara() {
+      try {
+        await detenerCamara();
+        if (!html5QrCode) {
+          html5QrCode = new Html5Qrcode("reader");
+        }
+        const selectedId = document.getElementById("camara-select").value;
+        const source = selectedId ? { deviceId: { exact: selectedId } } : { facingMode: "environment" };
+
         await html5QrCode.start(
-          { facingMode: 'environment' },
-          { fps: 10, qrbox: { width: 230, height: 230 } },
+          source,
+          {
+            fps: 10,
+            qrbox: (viewfinderWidth, viewfinderHeight) => {
+              const size = Math.max(180, Math.min(viewfinderWidth, viewfinderHeight) * 0.72);
+              return { width: size, height: size };
+            }
+          },
           onScanSuccess,
           () => {}
         );
-      } catch (e) {
-        setCard('warn', 'CÁMARA NO DISPONIBLE', '', 'PUEDE REGISTRAR MANUALMENTE ABAJO');
+        setScanStatus("Cámara activa. Apunta al código QR.");
+      } catch (err) {
+        setScanStatus("No se pudo iniciar la cámara: " + (err && err.message ? err.message : err));
       }
     }
 
     async function detenerCamara() {
-      if (!html5QrCode) return;
-      try {
-        const state = html5QrCode.getState ? html5QrCode.getState() : 0;
-        if (state === 2 || state === 3) await html5QrCode.stop();
-      } catch (_) {}
-    }
-
-    async function pausarCamara() {
-      if (!html5QrCode) return;
-      try {
-        const state = html5QrCode.getState ? html5QrCode.getState() : 0;
-        if (state === 2) await html5QrCode.pause(true);
-      } catch (_) {}
-    }
-
-    async function onScanSuccess(decodedText) {
-      if (bloqueado) return;
-      bloqueado = true;
-      await pausarCamara();
-      await enviarAsistencia(decodedText);
-    }
-
-    async function enviarManual() {
-      const val = document.getElementById('qrManual').value.trim();
-      if (!val) return;
-      bloqueado = true;
-      await pausarCamara();
-      await enviarAsistencia(val);
-      document.getElementById('qrManual').value = '';
-    }
-
-    async function enviarAsistencia(rawPayload) {
-      const tipo = document.getElementById('tipoRegistro').value;
-      const datos = parsearPayloadQR(rawPayload);
-
-      setCard('warn', 'ENVIANDO A SHEETS...', datos.nombre || `NIE: ${datos.nie}`, 'ESPERE UN MOMENTO');
-
-      try {
-        const res = await fetch(SCRIPT_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            clave: claveActiva,
-            docente: DOCENTE_DEFAULT,
-            tipo,
-            nie: datos.nie,
-            nombre: datos.nombre,
-            grado: datos.grado,
-            responsable: datos.responsable,
-            dui: datos.dui,
-            raw: datos.raw
-          })
-        });
-
-        const data = await res.json();
-        if (!data || !data.ok) {
-          setCard('bad', data && data.error ? data.error : 'NO AUTORIZADO / ERROR', '', 'VERIFIQUE LA CLAVE EN APPS SCRIPT');
-        } else {
-          const nombreMostrar = mayus(data.nombre || datos.nombre) || `NIE ${datos.nie}`;
-          const mensaje = mayus(data.mensaje || 'ASISTENCIA ESCANEADA');
-          setCard(
-            'ok',
-            mensaje,
-            nombreMostrar,
-            `NIE: ${datos.nie || '—'} | ${tipo} | ${data.hora || ''}`
-          );
-        }
-      } catch (err) {
-        setCard('bad', 'ERROR DE CONEXIÓN', datos.nombre || '', 'NO SE PUDO CONFIRMAR CON SHEETS');
+      if (html5QrCode && html5QrCode.isScanning) {
+        try {
+          await html5QrCode.stop();
+          await html5QrCode.clear();
+        } catch (_) {}
       }
-
-      document.getElementById('btnSiguiente').classList.remove('hidden');
     }
 
-    async function escanearOtro() {
-      await iniciarCamara();
+    async function cambiarCamara() {
+      await arrancarCamara();
+    }
+
+    function onScanSuccess(decodedText) {
+      const ahoraMs = Date.now();
+      const limpio = (decodedText || "").trim();
+      if (!limpio) return;
+
+      // Evita duplicados accidentales del mismo QR en menos de 2.5 segundos
+      if (limpio === ultimoCodigo && ahoraMs - ultimoTiempo < 2500) return;
+      ultimoCodigo = limpio;
+      ultimoTiempo = ahoraMs;
+
+      guardarRegistro(limpio);
+    }
+
+    function registrarManual() {
+      const input = document.getElementById("codigo-manual");
+      const valor = input.value.trim();
+      if (!valor) {
+        setScanStatus("Escribe un código antes de registrar.");
+        return;
+      }
+      input.value = "";
+      guardarRegistro(valor);
+    }
+
+    async function guardarRegistro(codigo) {
+      const ahora = new Date();
+      const dia = ahora.toLocaleDateString("es-SV");
+      const hora = ahora.toLocaleTimeString("es-SV", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+
+      const registro = {
+        usuario: usuarioActual,
+        codigo,
+        dia,
+        hora,
+        destino: DESTINO_HOJA,
+        sync: APPS_SCRIPT_URL ? "Enviando..." : "Local"
+      };
+
+      registros.unshift(registro);
+      persistirRegistros();
+      renderTabla();
+      setScanStatus(`Registrado: ${codigo} por ${usuarioActual} (${dia} ${hora})`);
+
+      if (APPS_SCRIPT_URL) {
+        try {
+          await fetch(APPS_SCRIPT_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              hoja: DESTINO_HOJA,
+              usuario: registro.usuario,
+              codigo: registro.codigo,
+              dia: registro.dia,
+              hora: registro.hora,
+              timestamp: ahora.toISOString()
+            })
+          });
+          registro.sync = "Enviado";
+        } catch (_) {
+          registro.sync = "Pendiente";
+        }
+        persistirRegistros();
+        renderTabla();
+      }
+    }
+
+    function cargarRegistros() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        registros = raw ? JSON.parse(raw) : [];
+      } catch (_) {
+        registros = [];
+      }
+      renderTabla();
+    }
+
+    function persistirRegistros() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(registros.slice(0, 500)));
+    }
+
+    function escaparHTML(texto) {
+      return String(texto)
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
+    }
+
+    function renderTabla() {
+      const tbody = document.getElementById("tabla-registros");
+      if (!registros.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted); text-align:center;">Sin escaneos todavía.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = registros.map(r => `
+        <tr>
+          <td>${escaparHTML(r.usuario)}</td>
+          <td>${escaparHTML(r.codigo)}</td>
+          <td>${escaparHTML(r.dia)}</td>
+          <td>${escaparHTML(r.hora)}</td>
+          <td>${escaparHTML(r.sync || "Local")}</td>
+        </tr>
+      `).join("");
+    }
+
+    function exportarCSV() {
+      if (!registros.length) return;
+      const encabezados = ["Usuario", "Codigo_QR", "Dia", "Hora", "Destino", "Sync"];
+      const filas = registros.map(r => [r.usuario, r.codigo, r.dia, r.hora, r.destino || DESTINO_HOJA, r.sync || "Local"]
+        .map(v => `"${String(v).replace(/"/g, '""')}"`)
+        .join(","));
+      const csv = [encabezados.join(","), ...filas].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `asistencia_2027_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function limpiarHistorial() {
+      if (!confirm("¿Borrar el historial local de esta pantalla?")) return;
+      registros = [];
+      persistirRegistros();
+      renderTabla();
     }
   </script>
 </body>
