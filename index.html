@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Asistencia 2027 - Escáner QR</title>
   <style>
     :root {
@@ -16,29 +16,104 @@
       --border: #334155;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .container { max-width: 680px; margin: 0 auto; display: grid; gap: 16px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
-    h1, h2, h3 { margin: 0 0 12px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+    }
+    .container {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      overflow: hidden;
+    }
+    h1, h2, h3 { margin: 0 0 10px; }
     label { display: block; font-size: 0.9rem; color: var(--muted); margin-bottom: 6px; }
     select, input, button {
-      width: 100%; padding: 11px 12px; border-radius: 8px;
-      border: 1px solid var(--border); font-size: 1rem; margin-bottom: 12px;
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 1rem;
+      margin-bottom: 10px;
     }
     select, input { background: #0f172a; color: var(--text); }
-    button { background: var(--accent); color: #052e16; font-weight: 700; border: none; cursor: pointer; }
+    button {
+      background: var(--accent);
+      color: #052e16;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+    }
     button:hover { background: var(--accent-hover); }
     button.secondary { background: #334155; color: var(--text); }
     button.danger { background: var(--danger); color: #fff; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; }
-    .row > * { flex: 1 1 160px; margin-bottom: 0; }
-    #reader { width: 100%; border-radius: 10px; overflow: hidden; background: #000; min-height: 240px; }
-    .status { font-size: 0.9rem; padding: 10px 12px; border-radius: 8px; background: #0f172a; border: 1px solid var(--border); margin-top: 10px; }
+    .row > * { flex: 1 1 140px; margin-bottom: 0; }
+
+    /* Contenedor adaptado a celular y tablet sin desbordarse */
+    .reader-frame {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      border: 1px solid var(--border);
+      aspect-ratio: 4 / 3;
+      max-height: 56vh;
+    }
+    #reader {
+      width: 100% !important;
+      height: 100% !important;
+      border: none !important;
+    }
+    #reader video,
+    #reader canvas {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover !important;
+      border-radius: 0 !important;
+    }
+    #reader img[alt="Info icon"] { display: none !important; }
+
+    @media (min-width: 768px) {
+      body { padding: 20px; }
+      .reader-frame { max-width: 520px; aspect-ratio: 16 / 10; max-height: 52vh; }
+    }
+
+    .status {
+      font-size: 0.9rem;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      margin-top: 10px;
+      word-break: break-word;
+    }
     .table-wrap { overflow-x: auto; margin-top: 10px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; white-space: nowrap; }
     th { background: #0f172a; color: #cbd5e1; }
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #14532d; color: #86efac; font-size: 0.8rem; font-weight: 600; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #14532d;
+      color: #86efac;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
@@ -89,12 +164,16 @@
       <label for="camara-select">Cámara</label>
       <select id="camara-select"></select>
 
-      <div id="reader"></div>
+      <div class="reader-frame">
+        <div id="reader"></div>
+      </div>
 
       <div class="row" style="margin-top: 12px;">
         <button type="button" id="btn-activar">Activar cámara</button>
         <button type="button" class="secondary" id="btn-detener">Detener cámara</button>
+        <button type="button" class="secondary" id="btn-foto">Leer foto QR</button>
       </div>
+      <input type="file" id="qr-file-input" accept="image/*" capture="environment" style="display:none;" />
 
       <div style="margin-top: 14px;">
         <label for="codigo-manual">Registro manual (respaldo)</label>
@@ -194,9 +273,9 @@
       const select = document.getElementById("camara-select");
       select.innerHTML = "";
       try {
-        if (typeof Html5Qrcode === "undefined") return setScanStatus("Librería QR no cargó. Usa registro manual.");
+        if (typeof Html5Qrcode === "undefined") return setScanStatus("Librería QR no cargó. Usa 'Leer foto QR' o manual.");
         const cameras = await Html5Qrcode.getCameras();
-        if (!cameras || !cameras.length) return setScanStatus("Sin cámaras. Usa registro manual.");
+        if (!cameras || !cameras.length) return setScanStatus("Sin cámaras. Usa 'Leer foto QR' o manual.");
         cameras.forEach((cam, i) => {
           const opt = document.createElement("option");
           opt.value = cam.id;
@@ -206,31 +285,50 @@
         });
         await arrancarCamara();
       } catch (e) {
-        setScanStatus("Permiso de cámara pendiente.");
+        setScanStatus("Permiso de cámara pendiente. Pulsa 'Activar cámara'.");
       }
+    }
+
+    function onDecoded(txt) {
+      const now = Date.now();
+      const clean = (txt || "").trim();
+      if (!clean || (clean === ultimoCodigo && now - ultimoTiempo < 2500)) return;
+      ultimoCodigo = clean;
+      ultimoTiempo = now;
+      guardarRegistro(clean);
     }
 
     async function arrancarCamara() {
       try {
         if (typeof Html5Qrcode === "undefined") return setScanStatus("Librería QR no cargó.");
         await detenerCamara();
-        if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
-        const id = document.getElementById("camara-select").value;
-        const source = id ? { deviceId: { exact: id } } : { facingMode: "environment" };
-        await html5QrCode.start(
-          source,
-          { fps: 10, qrbox: (w, h) => ({ width: Math.max(180, Math.min(w, h) * 0.72), height: Math.max(180, Math.min(w, h) * 0.72) }) },
-          (txt) => {
-            const now = Date.now();
-            const clean = (txt || "").trim();
-            if (!clean || (clean === ultimoCodigo && now - ultimoTiempo < 2500)) return;
-            ultimoCodigo = clean;
-            ultimoTiempo = now;
-            guardarRegistro(clean);
+        if (!html5QrCode) html5QrCode = new Html5Qrcode("reader", { verbose: false });
+
+        const selectedId = document.getElementById("camara-select").value;
+        const config = {
+          fps: 15,
+          qrbox: (w, h) => {
+            const side = Math.max(150, Math.min(w, h) * 0.75);
+            return { width: side, height: side };
           },
-          () => {}
-        );
-        setScanStatus("Cámara activa.");
+          aspectRatio: 1.333333,
+          experimentalFunctions: { useBarCodeDetectorIfSupported: true }
+        };
+
+        const sources = selectedId
+          ? [{ deviceId: { exact: selectedId } }, { facingMode: { ideal: "environment" } }]
+          : [{ facingMode: { ideal: "environment" } }];
+
+        let started = false;
+        for (const src of sources) {
+          try {
+            await html5QrCode.start(src, config, onDecoded, () => {});
+            started = true;
+            break;
+          } catch (_) {}
+        }
+        if (!started) throw new Error("No se pudo abrir ninguna cámara.");
+        setScanStatus("Cámara activa y enfocando QR.");
       } catch (e) {
         setScanStatus("Error de cámara: " + (e && e.message ? e.message : e));
       }
@@ -239,6 +337,17 @@
     async function detenerCamara() {
       if (html5QrCode && html5QrCode.isScanning) {
         try { await html5QrCode.stop(); await html5QrCode.clear(); } catch (_) {}
+      }
+    }
+
+    async function leerFotoQR(file) {
+      if (!file) return;
+      try {
+        if (!html5QrCode) html5QrCode = new Html5Qrcode("reader", { verbose: false });
+        const result = await html5QrCode.scanFile(file, true);
+        onDecoded(result);
+      } catch (_) {
+        setScanStatus("No se detectó QR en la foto. Intenta con mejor luz o registro manual.");
       }
     }
 
@@ -333,12 +442,15 @@
       renderTabla();
     }
 
+    const fileInput = document.getElementById("qr-file-input");
     document.getElementById("btn-ingresar").addEventListener("click", iniciarSesion);
     document.getElementById("clave").addEventListener("keydown", (e) => { if (e.key === "Enter") iniciarSesion(); });
     document.getElementById("btn-salir").addEventListener("click", cerrarSesion);
     document.getElementById("camara-select").addEventListener("change", arrancarCamara);
     document.getElementById("btn-activar").addEventListener("click", arrancarCamara);
     document.getElementById("btn-detener").addEventListener("click", detenerCamara);
+    document.getElementById("btn-foto").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => leerFotoQR(e.target.files && e.target.files[0]));
     document.getElementById("btn-registrar").addEventListener("click", registrarManual);
     document.getElementById("codigo-manual").addEventListener("keydown", (e) => { if (e.key === "Enter") registrarManual(); });
     document.getElementById("btn-csv").addEventListener("click", exportarCSV);
