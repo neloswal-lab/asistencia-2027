@@ -376,18 +376,21 @@
 
     async function prepararCamaras() {
       const select = document.getElementById("camara-select");
-      select.innerHTML = "";
+      select.innerHTML = '<option value="">Cámara trasera (automática)</option>';
       try {
-        if (typeof Html5Qrcode === "undefined") return setScanStatus("Librería QR no cargó. Usa 'Leer foto QR' o manual.");
+        if (typeof Html5Qrcode === "undefined") {
+          return setScanStatus("Librería QR no cargó. Usa 'Leer foto QR' o manual.");
+        }
         const cameras = await Html5Qrcode.getCameras();
-        if (!cameras || !cameras.length) return setScanStatus("Sin cámaras. Usa 'Leer foto QR' o manual.");
-        cameras.forEach((cam, i) => {
-          const opt = document.createElement("option");
-          opt.value = cam.id;
-          opt.textContent = cam.label || "Cámara " + (i + 1);
-          if (/back|rear|environment|trasera/i.test(opt.textContent)) opt.selected = true;
-          select.appendChild(opt);
-        });
+        if (cameras && cameras.length) {
+          cameras.forEach((cam, i) => {
+            const opt = document.createElement("option");
+            opt.value = cam.id;
+            opt.textContent = cam.label || "Cámara " + (i + 1);
+            if (/back|rear|environment|trasera/i.test(opt.textContent)) opt.selected = true;
+            select.appendChild(opt);
+          });
+        }
         await arrancarCamara();
       } catch (e) {
         setScanStatus("Permiso de cámara pendiente. Pulsa 'Activar cámara'.");
@@ -407,37 +410,47 @@
 
     async function arrancarCamara() {
       try {
-        if (typeof Html5Qrcode === "undefined") return setScanStatus("Librería QR no cargó.");
+        if (typeof Html5Qrcode === "undefined") {
+          return setScanStatus("Librería QR no cargó.");
+        }
         await detenerCamara();
         if (!html5QrCode) html5QrCode = new Html5Qrcode("reader", { verbose: false });
 
         const selectedId = document.getElementById("camara-select").value;
         const config = {
-          fps: 15,
+          fps: 12,
           qrbox: (w, h) => {
-            const side = Math.max(150, Math.min(w, h) * 0.75);
+            const side = Math.max(150, Math.min(w, h) * 0.72);
             return { width: side, height: side };
-          },
-          aspectRatio: 1.333333,
-          experimentalFunctions: { useBarCodeDetectorIfSupported: true }
+          }
         };
 
-        const sources = selectedId
-          ? [{ deviceId: { exact: selectedId } }, { facingMode: { ideal: "environment" } }]
-          : [{ facingMode: { ideal: "environment" } }];
+        const intentos = selectedId
+          ? [
+              { deviceId: { exact: selectedId } },
+              { facingMode: "environment" },
+              "environment"
+            ]
+          : [
+              { facingMode: "environment" },
+              "environment"
+            ];
 
-        let started = false;
-        for (const src of sources) {
+        let ultimoError = null;
+        for (const src of intentos) {
           try {
             await html5QrCode.start(src, config, onDecoded, () => {});
-            started = true;
-            break;
-          } catch (_) {}
+            setScanStatus("Cámara activa y enfocando QR.");
+            return;
+          } catch (err) {
+            ultimoError = err;
+          }
         }
-        if (!started) throw new Error("No se pudo abrir ninguna cámara.");
-        setScanStatus("Cámara activa y enfocando QR.");
+
+        throw ultimoError || new Error("No se pudo abrir ninguna cámara.");
       } catch (e) {
-        setScanStatus("Error de cámara: " + (e && e.message ? e.message : e));
+        const detalle = (e && (e.message || e.name)) ? (e.name ? `${e.name}: ${e.message}` : e.message) : String(e);
+        setScanStatus("Error de cámara: " + detalle + " — Usa 'Leer foto QR' o registro manual.");
       }
     }
 
