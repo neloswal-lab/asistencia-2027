@@ -139,14 +139,19 @@
         <option value="DANIELA">DANIELA</option>
         <option value="CARLOS">CARLOS</option>
         <option value="ALEX">ALEX</option>
-        <option value="OSLOW">OSLOW</option>
-        <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+        <option value="OSLOW ADMINISTRADOR">OSLOW ADMINISTRADOR</option>
       </select>
 
       <label for="clave">Clave</label>
-      <input type="password" id="clave" placeholder="Escribe tu clave" autocomplete="current-password" />
+      <input
+        type="password"
+        id="clave"
+        placeholder="Escribe tu clave"
+        autocomplete="current-password"
+        onkeydown="if (event.key === 'Enter') iniciarSesion()"
+      />
 
-      <button type="button" onclick="iniciarSesion()">Ingresar</button>
+      <button type="button" id="btn-ingresar" onclick="iniciarSesion()">Ingresar</button>
       <div class="status" id="login-status">Listo para iniciar sesión.</div>
     </div>
 
@@ -173,7 +178,12 @@
       <div style="margin-top: 14px;">
         <label for="codigo-manual">Registro manual (respaldo)</label>
         <div class="row">
-          <input type="text" id="codigo-manual" placeholder="Código o carné si el QR no lee" />
+          <input
+            type="text"
+            id="codigo-manual"
+            placeholder="Código o carné si el QR no lee"
+            onkeydown="if (event.key === 'Enter') registrarManual()"
+          />
           <button type="button" onclick="registrarManual()">Registrar</button>
         </div>
       </div>
@@ -233,8 +243,7 @@
       "DANIELA": "alf15",
       "CARLOS": "alf16",
       "ALEX": "alf17",
-      "OSLOW": "1982",
-      "ADMINISTRADOR": "1982"
+      "OSLOW ADMINISTRADOR": "1982"
     };
 
     let usuarioActual = "";
@@ -252,7 +261,7 @@
     }
 
     function iniciarSesion() {
-      const user = document.getElementById("usuario").value;
+      const user = document.getElementById("usuario").value.trim();
       const pass = document.getElementById("clave").value.trim();
 
       if (!user) {
@@ -260,9 +269,20 @@
         return;
       }
 
+      if (!pass) {
+        setLoginStatus("Escribe tu clave.");
+        return;
+      }
+
       const esperada = CLAVES[user];
-      const esAdmin = user === "OSLOW" || user === "ADMINISTRADOR";
-      const valida = esAdmin ? pass === esperada : pass.toLowerCase() === esperada.toLowerCase();
+      if (!esperada) {
+        setLoginStatus("Usuario no válido: " + user);
+        return;
+      }
+
+      const valida = user === "OSLOW ADMINISTRADOR"
+        ? pass === esperada
+        : pass.toLowerCase() === esperada.toLowerCase();
 
       if (!valida) {
         setLoginStatus("Clave incorrecta para " + user + ".");
@@ -293,6 +313,10 @@
       const select = document.getElementById("camara-select");
       select.innerHTML = "";
       try {
+        if (typeof Html5Qrcode === "undefined") {
+          setScanStatus("No cargó la librería QR. Puedes usar el registro manual.");
+          return;
+        }
         const cameras = await Html5Qrcode.getCameras();
         if (!cameras || cameras.length === 0) {
           setScanStatus("No se detectaron cámaras. Usa el registro manual.");
@@ -309,12 +333,16 @@
         });
         await arrancarCamara();
       } catch (err) {
-        setScanStatus("Permiso de cámara pendiente o bloqueado en el navegador. Pulsa 'Activar cámara'.");
+        setScanStatus("Permiso de cámara pendiente o bloqueado. Pulsa 'Activar cámara'.");
       }
     }
 
     async function arrancarCamara() {
       try {
+        if (typeof Html5Qrcode === "undefined") {
+          setScanStatus("No cargó la librería QR. Usa el registro manual.");
+          return;
+        }
         await detenerCamara();
         if (!html5QrCode) {
           html5QrCode = new Html5Qrcode("reader");
@@ -358,7 +386,6 @@
       const limpio = (decodedText || "").trim();
       if (!limpio) return;
 
-      // Evita duplicados accidentales del mismo QR en menos de 2.5 segundos
       if (limpio === ultimoCodigo && ahoraMs - ultimoTiempo < 2500) return;
       ultimoCodigo = limpio;
       ultimoTiempo = ahoraMs;
