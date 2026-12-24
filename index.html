@@ -100,25 +100,75 @@
       margin-top: 10px;
       word-break: break-word;
     }
-    .alumno-banner {
+
+    /* Ficha al frente tras escanear */
+    .alumno-panel {
       display: none;
-      margin-top: 10px;
-      padding: 14px;
-      border-radius: 10px;
-      background: #14532d;
+      margin-top: 4px;
+      padding: 16px;
+      border-radius: 12px;
+      background: #0b2e1b;
       border: 1px solid #22c55e;
       color: #dcfce7;
     }
-    .alumno-banner-title {
-      font-weight: 800;
-      font-size: 1rem;
-      margin-bottom: 4px;
+    .alumno-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
     }
-    .alumno-banner-detail {
-      font-size: 0.9rem;
-      margin-bottom: 10px;
+    .alumno-panel-title {
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: #86efac;
+    }
+    .alumno-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .alumno-campo {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(134, 239, 172, 0.25);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+    .alumno-campo small {
+      display: block;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #86efac;
+      margin-bottom: 2px;
+    }
+    .alumno-campo span {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #f8fafc;
       word-break: break-word;
     }
+    .alumno-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .alumno-actions button {
+      margin: 0;
+    }
+    .alumno-actions-sub {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .alumno-actions-sub button {
+      flex: 1 1 140px;
+      margin: 0;
+    }
+
     .table-wrap { overflow-x: auto; margin-top: 10px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; white-space: nowrap; }
@@ -179,39 +229,57 @@
         <button type="button" class="secondary" id="btn-salir" style="width:auto; margin:0;">Salir</button>
       </div>
 
-      <label for="camara-select">Cámara</label>
-      <select id="camara-select"></select>
+      <div id="camera-section">
+        <label for="camara-select">Cámara</label>
+        <select id="camara-select"></select>
 
-      <div class="reader-frame">
-        <div id="reader"></div>
+        <div class="reader-frame">
+          <div id="reader"></div>
+        </div>
+
+        <div class="row" style="margin-top: 12px;">
+          <button type="button" id="btn-activar">Activar cámara</button>
+          <button type="button" class="secondary" id="btn-detener">Detener cámara</button>
+          <button type="button" class="secondary" id="btn-foto">Leer foto QR</button>
+        </div>
+        <input type="file" id="qr-file-input" accept="image/*" capture="environment" style="display:none;" />
+
+        <div style="margin-top: 14px;">
+          <label for="codigo-manual">Registro manual (respaldo)</label>
+          <div class="row">
+            <input type="text" id="codigo-manual" placeholder="Código o carné si el QR no lee" />
+            <button type="button" id="btn-registrar">Registrar</button>
+          </div>
+        </div>
       </div>
 
-      <div class="row" style="margin-top: 12px;">
-        <button type="button" id="btn-activar">Activar cámara</button>
-        <button type="button" class="secondary" id="btn-detener">Detener cámara</button>
-        <button type="button" class="secondary" id="btn-foto">Leer foto QR</button>
-      </div>
-      <input type="file" id="qr-file-input" accept="image/*" capture="environment" style="display:none;" />
+      <div class="alumno-panel" id="alumno-panel">
+        <div class="alumno-panel-header">
+          <div class="alumno-panel-title">Alumno ingresado</div>
+          <span class="badge" id="alumno-sync-badge">Enviado</span>
+        </div>
 
-      <div style="margin-top: 14px;">
-        <label for="codigo-manual">Registro manual (respaldo)</label>
-        <div class="row">
-          <input type="text" id="codigo-manual" placeholder="Código o carné si el QR no lee" />
-          <button type="button" id="btn-registrar">Registrar</button>
+        <div class="alumno-grid">
+          <div class="alumno-campo"><small>Nombre</small><span id="f-nombre">-</span></div>
+          <div class="alumno-campo"><small>NIE</small><span id="f-nie">-</span></div>
+          <div class="alumno-campo"><small>Grado</small><span id="f-grado">-</span></div>
+          <div class="alumno-campo"><small>Responsable</small><span id="f-resp">-</span></div>
+          <div class="alumno-campo"><small>DUI</small><span id="f-dui">-</span></div>
+          <div class="alumno-campo"><small>Hora</small><span id="f-hora">-</span></div>
+        </div>
+
+        <div class="alumno-actions">
+          <button type="button" id="btn-escanear-otro">Escanear otro</button>
+          <button type="button" class="danger" id="btn-salir-ficha">Salir</button>
+        </div>
+
+        <div class="alumno-actions-sub">
+          <button type="button" class="secondary" id="btn-agregar-manual">Agregar otro manual</button>
+          <button type="button" class="secondary" id="btn-ver-camara">Ver cámara sin escanear</button>
         </div>
       </div>
 
       <div class="status" id="scan-status">Esperando escaneo...</div>
-
-      <div class="alumno-banner" id="alumno-banner">
-        <div class="alumno-banner-title">Alumno ingresado</div>
-        <div class="alumno-banner-detail" id="alumno-detalle"></div>
-        <div class="row">
-          <button type="button" id="btn-escanear-otro" style="margin:0;">Escanear otro</button>
-          <button type="button" class="secondary" id="btn-agregar-manual" style="margin:0;">Agregar otro manual</button>
-          <button type="button" class="secondary" id="btn-cerrar-aviso" style="margin:0;">Cerrar aviso</button>
-        </div>
-      </div>
     </div>
 
     <div class="card" id="records-card" style="display: none;">
@@ -301,7 +369,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(registros.slice(0, 500)));
     }
 
-    function extraerNombreAlumno(codigo) {
+    function parsearQR(codigo) {
       const map = {};
       String(codigo).split("|").forEach((parte) => {
         const idx = parte.indexOf(":");
@@ -309,35 +377,54 @@
           map[parte.slice(0, idx).trim().toUpperCase()] = parte.slice(idx + 1).trim();
         }
       });
-      const nombre = map.NOM || map.NOMBRE || "";
-      const nie = map.NIE ? "NIE: " + map.NIE : "";
-      const grado = map.GRD || map.GRADO || "";
-      return nombre ? [nombre, grado, nie].filter(Boolean).join(" · ") : codigo;
+      return {
+        nombre: map.NOM || map.NOMBRE || codigo || "-",
+        nie: map.NIE || "-",
+        grado: map.GRD || map.GRADO || "-",
+        resp: map.RESP || map.RESPONSABLE || "-",
+        dui: map.DUI || "-"
+      };
     }
 
-    function mostrarAlumnoIngresado(codigo, estadoSync) {
+    function mostrarAlumnoIngresado(rec) {
       pausadoPorLectura = true;
-      document.getElementById("alumno-detalle").textContent =
-        extraerNombreAlumno(codigo) + " (" + estadoSync + ")";
-      document.getElementById("alumno-banner").style.display = "block";
+      const datos = parsearQR(rec.codigo);
+      document.getElementById("f-nombre").textContent = datos.nombre;
+      document.getElementById("f-nie").textContent = datos.nie;
+      document.getElementById("f-grado").textContent = datos.grado;
+      document.getElementById("f-resp").textContent = datos.resp;
+      document.getElementById("f-dui").textContent = datos.dui;
+      document.getElementById("f-hora").textContent = `${rec.dia} · ${rec.hora}`;
+      document.getElementById("alumno-sync-badge").textContent = rec.sync || "Local";
+
+      document.getElementById("camera-section").style.display = "none";
+      document.getElementById("alumno-panel").style.display = "block";
+      detenerCamara();
     }
 
-    function escanearOtro() {
+    async function escanearOtro() {
       pausadoPorLectura = false;
       ultimoCodigo = "";
-      document.getElementById("alumno-banner").style.display = "none";
-      setScanStatus("Listo para escanear otro código QR.");
+      document.getElementById("alumno-panel").style.display = "none";
+      document.getElementById("camera-section").style.display = "block";
+      setScanStatus("Reactivando cámara...");
+      await arrancarCamara();
     }
 
     function agregarOtroManual() {
-      document.getElementById("alumno-banner").style.display = "none";
+      pausadoPorLectura = false;
+      ultimoCodigo = "";
+      document.getElementById("alumno-panel").style.display = "none";
+      document.getElementById("camera-section").style.display = "block";
       const inp = document.getElementById("codigo-manual");
       inp.focus();
       setScanStatus("Escribe el código o carné para registrar manualmente.");
     }
 
-    function cerrarAviso() {
-      document.getElementById("alumno-banner").style.display = "none";
+    async function verCamaraSinEscanear() {
+      document.getElementById("alumno-panel").style.display = "none";
+      document.getElementById("camera-section").style.display = "block";
+      setScanStatus("Cámara visible (lectura pausada). Pulsa 'Escanear otro' o 'Activar cámara'.");
     }
 
     function iniciarSesion() {
@@ -352,7 +439,8 @@
 
       usuarioActual = user;
       pausadoPorLectura = false;
-      document.getElementById("alumno-banner").style.display = "none";
+      document.getElementById("alumno-panel").style.display = "none";
+      document.getElementById("camera-section").style.display = "block";
       document.getElementById("clave").value = "";
       document.getElementById("usuario-activo").textContent = user;
       document.getElementById("login-card").style.display = "none";
@@ -367,7 +455,8 @@
       await detenerCamara();
       usuarioActual = "";
       pausadoPorLectura = false;
-      document.getElementById("alumno-banner").style.display = "none";
+      document.getElementById("alumno-panel").style.display = "none";
+      document.getElementById("camera-section").style.display = "block";
       document.getElementById("scanner-card").style.display = "none";
       document.getElementById("records-card").style.display = "none";
       document.getElementById("login-card").style.display = "block";
@@ -426,15 +515,8 @@
         };
 
         const intentos = selectedId
-          ? [
-              { deviceId: { exact: selectedId } },
-              { facingMode: "environment" },
-              "environment"
-            ]
-          : [
-              { facingMode: "environment" },
-              "environment"
-            ];
+          ? [{ deviceId: { exact: selectedId } }, { facingMode: "environment" }, "environment"]
+          : [{ facingMode: "environment" }, "environment"];
 
         let ultimoError = null;
         for (const src of intentos) {
@@ -446,7 +528,6 @@
             ultimoError = err;
           }
         }
-
         throw ultimoError || new Error("No se pudo abrir ninguna cámara.");
       } catch (e) {
         const detalle = (e && (e.message || e.name)) ? (e.name ? `${e.name}: ${e.message}` : e.message) : String(e);
@@ -535,7 +616,7 @@
       rec.sync = await enviarRegistro(rec);
       guardarStorage();
       renderTabla();
-      mostrarAlumnoIngresado(codigo, rec.sync);
+      mostrarAlumnoIngresado(rec);
     }
 
     function cargarRegistros() {
@@ -595,6 +676,7 @@
     document.getElementById("btn-ingresar").addEventListener("click", iniciarSesion);
     document.getElementById("clave").addEventListener("keydown", (e) => { if (e.key === "Enter") iniciarSesion(); });
     document.getElementById("btn-salir").addEventListener("click", cerrarSesion);
+    document.getElementById("btn-salir-ficha").addEventListener("click", cerrarSesion);
     document.getElementById("camara-select").addEventListener("change", arrancarCamara);
     document.getElementById("btn-activar").addEventListener("click", arrancarCamara);
     document.getElementById("btn-detener").addEventListener("click", detenerCamara);
@@ -604,7 +686,7 @@
     document.getElementById("codigo-manual").addEventListener("keydown", (e) => { if (e.key === "Enter") registrarManual(); });
     document.getElementById("btn-escanear-otro").addEventListener("click", escanearOtro);
     document.getElementById("btn-agregar-manual").addEventListener("click", agregarOtroManual);
-    document.getElementById("btn-cerrar-aviso").addEventListener("click", cerrarAviso);
+    document.getElementById("btn-ver-camara").addEventListener("click", verCamaraSinEscanear);
     document.getElementById("btn-sync").addEventListener("click", sincronizarPendientes);
     document.getElementById("btn-csv").addEventListener("click", exportarCSV);
     document.getElementById("btn-limpiar").addEventListener("click", limpiarHistorial);
