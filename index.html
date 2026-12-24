@@ -101,7 +101,6 @@
       word-break: break-word;
     }
 
-    /* Ficha al frente tras escanear */
     .alumno-panel {
       display: none;
       margin-top: 4px;
@@ -155,19 +154,14 @@
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
-    .alumno-actions button {
-      margin: 0;
-    }
+    .alumno-actions button { margin: 0; }
     .alumno-actions-sub {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
       margin-top: 10px;
     }
-    .alumno-actions-sub button {
-      flex: 1 1 140px;
-      margin: 0;
-    }
+    .alumno-actions-sub button { flex: 1 1 140px; margin: 0; }
 
     .table-wrap { overflow-x: auto; margin-top: 10px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
@@ -245,10 +239,10 @@
         <input type="file" id="qr-file-input" accept="image/*" capture="environment" style="display:none;" />
 
         <div style="margin-top: 14px;">
-          <label for="codigo-manual">Registro manual (respaldo)</label>
+          <label for="nie-manual">Ingresar NIE</label>
           <div class="row">
-            <input type="text" id="codigo-manual" placeholder="Código o carné si el QR no lee" />
-            <button type="button" id="btn-registrar">Registrar</button>
+            <input type="text" id="nie-manual" inputmode="numeric" placeholder="Escribe el NIE del estudiante" />
+            <button type="button" id="btn-registrar-nie">Registrar</button>
           </div>
         </div>
       </div>
@@ -274,7 +268,7 @@
         </div>
 
         <div class="alumno-actions-sub">
-          <button type="button" class="secondary" id="btn-agregar-manual">Agregar otro manual</button>
+          <button type="button" class="secondary" id="btn-agregar-nie">Ingresar otro NIE</button>
           <button type="button" class="secondary" id="btn-ver-camara">Ver cámara sin escanear</button>
         </div>
       </div>
@@ -284,10 +278,9 @@
 
     <div class="card" id="records-card" style="display: none;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <h3 style="margin:0;">Registros de asistencia</h3>
+        <h3 style="margin:0;">Mis registros de asistencia</h3>
         <div class="row" style="width:auto;">
-          <button type="button" class="secondary" id="btn-sync" style="width:auto; margin:0;">Reintentar sync</button>
-          <button type="button" class="secondary" id="btn-csv" style="width:auto; margin:0;">Exportar CSV</button>
+          <button type="button" class="secondary" id="btn-excel" style="width:auto; margin:0;">Descargar Excel</button>
           <button type="button" class="danger" id="btn-limpiar" style="width:auto; margin:0;">Limpiar</button>
         </div>
       </div>
@@ -297,7 +290,7 @@
           <thead>
             <tr>
               <th>Usuario</th>
-              <th>Código QR</th>
+              <th>Código QR / NIE</th>
               <th>Día</th>
               <th>Hora</th>
               <th>Sync</th>
@@ -313,7 +306,8 @@
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyGs6AJRQpSFwM2vXU2KqDS0_93DHqt1si3QEmqrl1Xx4p8nVQPd2EQ_5ql-jxlF-WhsQ/exec";
     const DESTINO_HOJA = "ASISTENCIA_2027";
-    const STORAGE_KEY = "asistencia_2027_registros_v1";
+    const STORAGE_PREFIX = "asistencia_2027_user_v2_";
+    const LIMPIAR_PREFIX = "asistencia_2027_limpio_v2_";
 
     const CLAVES = {
       "NURIA": "alf1", "VIMA": "alf2", "CECI": "alf3", "YOLANDA": "alf4",
@@ -331,6 +325,14 @@
     let registros = [];
     let audioCtx = null;
     let sincronizando = false;
+
+    function storageKey() {
+      return STORAGE_PREFIX + usuarioActual;
+    }
+
+    function limpiarKey() {
+      return LIMPIAR_PREFIX + usuarioActual;
+    }
 
     function reproducirBeep() {
       try {
@@ -366,7 +368,8 @@
     }
 
     function guardarStorage() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(registros.slice(0, 500)));
+      if (!usuarioActual) return;
+      localStorage.setItem(storageKey(), JSON.stringify(registros.slice(0, 500)));
     }
 
     function parsearQR(codigo) {
@@ -389,11 +392,11 @@
     function mostrarAlumnoIngresado(rec) {
       pausadoPorLectura = true;
       const datos = parsearQR(rec.codigo);
-      document.getElementById("f-nombre").textContent = datos.nombre;
-      document.getElementById("f-nie").textContent = datos.nie;
-      document.getElementById("f-grado").textContent = datos.grado;
-      document.getElementById("f-resp").textContent = datos.resp;
-      document.getElementById("f-dui").textContent = datos.dui;
+      document.getElementById("f-nombre").textContent = rec.nombre || datos.nombre;
+      document.getElementById("f-nie").textContent = rec.nie || (datos.nie !== "-" ? datos.nie : rec.codigo);
+      document.getElementById("f-grado").textContent = rec.grado || datos.grado;
+      document.getElementById("f-resp").textContent = rec.responsable || datos.resp;
+      document.getElementById("f-dui").textContent = rec.dui || datos.dui;
       document.getElementById("f-hora").textContent = `${rec.dia} · ${rec.hora}`;
       document.getElementById("alumno-sync-badge").textContent = rec.sync || "Local";
 
@@ -411,14 +414,14 @@
       await arrancarCamara();
     }
 
-    function agregarOtroManual() {
+    function agregarOtroNie() {
       pausadoPorLectura = false;
       ultimoCodigo = "";
       document.getElementById("alumno-panel").style.display = "none";
       document.getElementById("camera-section").style.display = "block";
-      const inp = document.getElementById("codigo-manual");
+      const inp = document.getElementById("nie-manual");
       inp.focus();
-      setScanStatus("Escribe el código o carné para registrar manualmente.");
+      setScanStatus("Escribe el NIE del estudiante para registrar.");
     }
 
     async function verCamaraSinEscanear() {
@@ -447,13 +450,14 @@
       document.getElementById("scanner-card").style.display = "block";
       document.getElementById("records-card").style.display = "block";
       cargarRegistros();
-      sincronizarPendientes();
+      sincronizarDesdeNube();
       prepararCamaras();
     }
 
     async function cerrarSesion() {
       await detenerCamara();
       usuarioActual = "";
+      registros = [];
       pausadoPorLectura = false;
       document.getElementById("alumno-panel").style.display = "none";
       document.getElementById("camera-section").style.display = "block";
@@ -468,7 +472,7 @@
       select.innerHTML = '<option value="">Cámara trasera (automática)</option>';
       try {
         if (typeof Html5Qrcode === "undefined") {
-          return setScanStatus("Librería QR no cargó. Usa 'Leer foto QR' o manual.");
+          return setScanStatus("Librería QR no cargó. Usa 'Leer foto QR' o Ingresar NIE.");
         }
         const cameras = await Html5Qrcode.getCameras();
         if (cameras && cameras.length) {
@@ -531,7 +535,7 @@
         throw ultimoError || new Error("No se pudo abrir ninguna cámara.");
       } catch (e) {
         const detalle = (e && (e.message || e.name)) ? (e.name ? `${e.name}: ${e.message}` : e.message) : String(e);
-        setScanStatus("Error de cámara: " + detalle + " — Usa 'Leer foto QR' o registro manual.");
+        setScanStatus("Error de cámara: " + detalle + " — Usa 'Leer foto QR' o Ingresar NIE.");
       }
     }
 
@@ -548,14 +552,14 @@
         const result = await html5QrCode.scanFile(file, true);
         onDecoded(result);
       } catch (_) {
-        setScanStatus("No se detectó QR en la foto. Intenta con mejor luz o registro manual.");
+        setScanStatus("No se detectó QR en la foto. Intenta con mejor luz o Ingresar NIE.");
       }
     }
 
-    function registrarManual() {
-      const inp = document.getElementById("codigo-manual");
+    function registrarNieManual() {
+      const inp = document.getElementById("nie-manual");
       const val = inp.value.trim();
-      if (!val) return setScanStatus("Escribe un código.");
+      if (!val) return setScanStatus("Escribe el NIE del estudiante.");
       inp.value = "";
       reproducirBeep();
       guardarRegistro(val);
@@ -584,18 +588,41 @@
       }
     }
 
-    async function sincronizarPendientes() {
-      if (sincronizando || !APPS_SCRIPT_URL) return;
-      const pendientes = registros.filter((r) => r.sync === "Pendiente" || r.sync === "Enviando...");
-      if (!pendientes.length) return;
+    async function sincronizarDesdeNube() {
+      if (sincronizando || !APPS_SCRIPT_URL || !usuarioActual) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
 
       sincronizando = true;
-      for (const rec of pendientes) {
-        rec.sync = await enviarRegistro(rec);
+      try {
+        const pendientes = registros.filter((r) => r.sync === "Pendiente" || r.sync === "Enviando...");
+        for (const rec of pendientes) {
+          rec.sync = await enviarRegistro(rec);
+        }
+
+        const url = `${APPS_SCRIPT_URL}?accion=listar&usuario=${encodeURIComponent(usuarioActual)}`;
+        const resp = await fetch(url, { cache: "no-store" });
+        const data = await resp.json();
+        if (data && data.ok && Array.isArray(data.registros)) {
+          const limpiadoEn = localStorage.getItem(limpiarKey()) || "";
+          const remotosPropios = data.registros
+            .filter((r) => String(r.usuario || "").trim().toUpperCase() === usuarioActual)
+            .filter((r) => !limpiadoEn || String(r.timestamp || "") > limpiadoEn);
+
+          const clavesRemotas = new Set(remotosPropios.map((r) => `${r.timestamp}|${r.codigo}`));
+          const pendientesLocales = registros.filter(
+            (r) => r.sync === "Pendiente" && !clavesRemotas.has(`${r.timestamp}|${r.codigo}`)
+          );
+
+          registros = [...pendientesLocales, ...remotosPropios].slice(0, 500);
+          guardarStorage();
+          renderTabla();
+        }
+      } catch (_) {
         guardarStorage();
         renderTabla();
+      } finally {
+        sincronizando = false;
       }
-      sincronizando = false;
     }
 
     async function guardarRegistro(codigo) {
@@ -617,28 +644,37 @@
       guardarStorage();
       renderTabla();
       mostrarAlumnoIngresado(rec);
+
+      if (/^\d{5,12}$/.test(codigo.trim())) {
+        setTimeout(() => sincronizarDesdeNube(), 1200);
+      }
     }
 
     function cargarRegistros() {
-      try { registros = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch (_) { registros = []; }
+      try {
+        registros = JSON.parse(localStorage.getItem(storageKey()) || "[]");
+      } catch (_) {
+        registros = [];
+      }
       renderTabla();
     }
 
     function renderTabla() {
       const tb = document.getElementById("tabla-registros");
       tb.innerHTML = "";
-      if (!registros.length) {
+      const propios = registros.filter((r) => !usuarioActual || String(r.usuario || "").toUpperCase() === usuarioActual);
+      if (!propios.length) {
         const tr = document.createElement("tr");
         const td = document.createElement("td");
         td.colSpan = 5;
         td.style.color = "var(--muted)";
         td.style.textAlign = "center";
-        td.textContent = "Sin escaneos todavía.";
+        td.textContent = "Sin escaneos todavía para " + usuarioActual + ".";
         tr.appendChild(td);
         tb.appendChild(tr);
         return;
       }
-      registros.forEach((r) => {
+      propios.forEach((r) => {
         const tr = document.createElement("tr");
         [r.usuario, r.codigo, r.dia, r.hora, r.sync || "Local"].forEach((val) => {
           const td = document.createElement("td");
@@ -649,25 +685,54 @@
       });
     }
 
-    function exportarCSV() {
-      if (!registros.length) return;
-      const lines = ["Usuario,Codigo_QR,Dia,Hora,Sync"];
-      registros.forEach((r) => {
-        const cols = [r.usuario, r.codigo, r.dia, r.hora, r.sync || "Local"].map((x) => '"' + String(x ?? "").replace(/"/g, '""') + '"');
-        lines.push(cols.join(","));
-      });
-      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    function escaparHtml(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">");
+    }
+
+    function exportarExcel() {
+      const propios = registros.filter((r) => !usuarioActual || String(r.usuario || "").toUpperCase() === usuarioActual);
+      if (!propios.length) return;
+
+      const filas = propios.map((r) => {
+        const d = parsearQR(r.codigo);
+        return `<tr>
+          <td>${escaparHtml(r.usuario)}</td>
+          <td>${escaparHtml(r.nie || (d.nie !== "-" ? d.nie : r.codigo))}</td>
+          <td>${escaparHtml(r.nombre || d.nombre)}</td>
+          <td>${escaparHtml(r.grado || d.grado)}</td>
+          <td>${escaparHtml(r.responsable || d.resp)}</td>
+          <td>${escaparHtml(r.dui || d.dui)}</td>
+          <td>${escaparHtml(r.dia)}</td>
+          <td>${escaparHtml(r.hora)}</td>
+          <td>${escaparHtml(r.sync || "Local")}</td>
+        </tr>`;
+      }).join("");
+
+      const html = `<html><head><meta charset="UTF-8"></head><body><table border="1">
+        <thead><tr>
+          <th>Usuario</th><th>NIE</th><th>Nombre</th><th>Grado</th>
+          <th>Responsable</th><th>DUI</th><th>Día</th><th>Hora</th><th>Sync</th>
+        </tr></thead>
+        <tbody>${filas}</tbody>
+      </table></body></html>`;
+
+      const blob = new Blob(["\ufeff" + html], { type: "application/vnd.ms-excel;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
+      const fecha = new Date().toISOString().slice(0, 10);
       a.href = url;
-      a.download = "asistencia_2027.csv";
+      a.download = `asistencia_2027_${usuarioActual.toLowerCase().replace(/\s+/g, "_")}_${fecha}.xls`;
       a.click();
       URL.revokeObjectURL(url);
     }
 
     function limpiarHistorial() {
-      if (!confirm("¿Borrar historial local?")) return;
+      if (!confirm("¿Limpiar el control diario de " + usuarioActual + "? (Asegúrate de haber descargado tu Excel; lo ya enviado a Sheets no se borra).")) return;
       registros = [];
+      localStorage.setItem(limpiarKey(), new Date().toISOString());
       guardarStorage();
       renderTabla();
     }
@@ -682,15 +747,14 @@
     document.getElementById("btn-detener").addEventListener("click", detenerCamara);
     document.getElementById("btn-foto").addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", (e) => leerFotoQR(e.target.files && e.target.files[0]));
-    document.getElementById("btn-registrar").addEventListener("click", registrarManual);
-    document.getElementById("codigo-manual").addEventListener("keydown", (e) => { if (e.key === "Enter") registrarManual(); });
+    document.getElementById("btn-registrar-nie").addEventListener("click", registrarNieManual);
+    document.getElementById("nie-manual").addEventListener("keydown", (e) => { if (e.key === "Enter") registrarNieManual(); });
     document.getElementById("btn-escanear-otro").addEventListener("click", escanearOtro);
-    document.getElementById("btn-agregar-manual").addEventListener("click", agregarOtroManual);
+    document.getElementById("btn-agregar-nie").addEventListener("click", agregarOtroNie);
     document.getElementById("btn-ver-camara").addEventListener("click", verCamaraSinEscanear);
-    document.getElementById("btn-sync").addEventListener("click", sincronizarPendientes);
-    document.getElementById("btn-csv").addEventListener("click", exportarCSV);
+    document.getElementById("btn-excel").addEventListener("click", exportarExcel);
     document.getElementById("btn-limpiar").addEventListener("click", limpiarHistorial);
-    window.addEventListener("online", sincronizarPendientes);
+    window.addEventListener("online", sincronizarDesdeNube);
   </script>
 </body>
 </html>
