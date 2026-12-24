@@ -285,29 +285,38 @@
       renderTabla();
     }
 
-    function escaparHTML(s) {
-      return String(s)
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """);
-    }
-
     function renderTabla() {
       const tb = document.getElementById("tabla-registros");
+      tb.innerHTML = "";
       if (!registros.length) {
-        tb.innerHTML = '<tr><td colspan="5" style="color:var(--muted);text-align:center;">Sin escaneos todavía.</td></tr>';
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 5;
+        td.style.color = "var(--muted)";
+        td.style.textAlign = "center";
+        td.textContent = "Sin escaneos todavía.";
+        tr.appendChild(td);
+        tb.appendChild(tr);
         return;
       }
-      tb.innerHTML = registros.map(r =>
-        "<tr><td>" + escaparHTML(r.usuario) + "</td><td>" + escaparHTML(r.codigo) + "</td><td>" + escaparHTML(r.dia) + "</td><td>" + escaparHTML(r.hora) + "</td><td>" + escaparHTML(r.sync || "Local") + "</td></tr>"
-      ).join("");
+      registros.forEach((r) => {
+        const tr = document.createElement("tr");
+        [r.usuario, r.codigo, r.dia, r.hora, r.sync || "Local"].forEach((val) => {
+          const td = document.createElement("td");
+          td.textContent = String(val ?? "");
+          tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+      });
     }
 
     function exportarCSV() {
       if (!registros.length) return;
       const lines = ["Usuario,Codigo_QR,Dia,Hora,Sync"];
-      registros.forEach(r => lines.push([r.usuario, r.codigo, r.dia, r.hora, r.sync || "Local"].map(x => '"' + String(x).replace(/"/g, '""') + '"').join(",")));
+      registros.forEach((r) => {
+        const cols = [r.usuario, r.codigo, r.dia, r.hora, r.sync || "Local"].map((x) => '"' + String(x ?? "").replace(/"/g, '""') + '"');
+        lines.push(cols.join(","));
+      });
       const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
