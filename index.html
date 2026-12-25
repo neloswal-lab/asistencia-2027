@@ -255,6 +255,7 @@
 
         <div class="alumno-grid">
           <div class="alumno-campo"><small>Nombre</small><span id="f-nombre">-</span></div>
+          <div class="alumno-campo"><small>Género</small><span id="f-genero">-</span></div>
           <div class="alumno-campo"><small>NIE</small><span id="f-nie">-</span></div>
           <div class="alumno-campo"><small>Grado</small><span id="f-grado">-</span></div>
           <div class="alumno-campo"><small>Responsable</small><span id="f-resp">-</span></div>
@@ -278,7 +279,12 @@
 
     <div class="card" id="records-card" style="display: none;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <h3 style="margin:0;">Mis registros de asistencia</h3>
+        <div>
+          <h3 style="margin:0;">Mis registros de asistencia</h3>
+          <div id="resumen-genero" style="color: var(--muted); font-size: 0.9rem; margin-top: 6px;">
+            Masculinos: 0 · Femeninos: 0 · Total: 0
+          </div>
+        </div>
         <div class="row" style="width:auto;">
           <button type="button" class="secondary" id="btn-excel" style="width:auto; margin:0;">Descargar Excel</button>
           <button type="button" class="danger" id="btn-limpiar" style="width:auto; margin:0;">Limpiar</button>
@@ -382,6 +388,7 @@
       });
       return {
         nombre: map.NOM || map.NOMBRE || codigo || "-",
+        genero: map.GEN || map.GENERO || map["GÉNERO"] || "-",
         nie: map.NIE || "-",
         grado: map.GRD || map.GRADO || "-",
         resp: map.RESP || map.RESPONSABLE || "-",
@@ -393,6 +400,7 @@
       pausadoPorLectura = true;
       const datos = parsearQR(rec.codigo);
       document.getElementById("f-nombre").textContent = rec.nombre || datos.nombre;
+      document.getElementById("f-genero").textContent = rec.genero || datos.genero;
       document.getElementById("f-nie").textContent = rec.nie || (datos.nie !== "-" ? datos.nie : rec.codigo);
       document.getElementById("f-grado").textContent = rec.grado || datos.grado;
       document.getElementById("f-resp").textContent = rec.responsable || datos.resp;
@@ -627,9 +635,11 @@
 
     async function guardarRegistro(codigo) {
       const now = new Date();
+      const parsed = parsearQR(codigo);
       const rec = {
         usuario: usuarioActual,
         codigo,
+        genero: parsed.genero !== "-" ? parsed.genero : "",
         dia: now.toLocaleDateString("es-SV"),
         hora: now.toLocaleTimeString("es-SV", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
         timestamp: now.toISOString(),
@@ -663,6 +673,19 @@
       const tb = document.getElementById("tabla-registros");
       tb.innerHTML = "";
       const propios = registros.filter((r) => !usuarioActual || String(r.usuario || "").toUpperCase() === usuarioActual);
+
+      let masc = 0;
+      let fem = 0;
+      propios.forEach((r) => {
+        const g = String(r.genero || parsearQR(r.codigo).genero || "").trim().toUpperCase();
+        if (g.startsWith("M")) masc++;
+        else if (g.startsWith("F")) fem++;
+      });
+      const resumenEl = document.getElementById("resumen-genero");
+      if (resumenEl) {
+        resumenEl.textContent = `Masculinos: ${masc} · Femeninos: ${fem} · Total: ${propios.length}`;
+      }
+
       if (!propios.length) {
         const tr = document.createElement("tr");
         const td = document.createElement("td");
@@ -702,6 +725,7 @@
           <td>${escaparHtml(r.usuario)}</td>
           <td>${escaparHtml(r.nie || (d.nie !== "-" ? d.nie : r.codigo))}</td>
           <td>${escaparHtml(r.nombre || d.nombre)}</td>
+          <td>${escaparHtml(r.genero || d.genero)}</td>
           <td>${escaparHtml(r.grado || d.grado)}</td>
           <td>${escaparHtml(r.responsable || d.resp)}</td>
           <td>${escaparHtml(r.dui || d.dui)}</td>
@@ -713,7 +737,7 @@
 
       const html = `<html><head><meta charset="UTF-8"></head><body><table border="1">
         <thead><tr>
-          <th>Usuario</th><th>NIE</th><th>Nombre</th><th>Grado</th>
+          <th>Usuario</th><th>NIE</th><th>Nombre</th><th>Género</th><th>Grado</th>
           <th>Responsable</th><th>DUI</th><th>Día</th><th>Hora</th><th>Sync</th>
         </tr></thead>
         <tbody>${filas}</tbody>
