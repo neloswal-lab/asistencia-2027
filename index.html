@@ -48,6 +48,11 @@
     }
     .status { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #0f172a; border: 1px solid var(--border); font-size: 0.9rem; word-break: break-word; }
     .ficha { display: none; padding: 14px; border-radius: 12px; background: #0b2e1b; border: 1px solid var(--accent); }
+    .saludo-banner {
+      margin: 10px 0 8px; padding: 10px 12px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(134, 239, 172, 0.35);
+      color: #dcfce7; font-weight: 700; font-size: 1rem;
+    }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin: 10px 0 12px; }
     .cell { background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(134, 239, 172, 0.25); border-radius: 8px; padding: 9px 11px; }
     .cell small { display: block; font-size: 0.72rem; color: #86efac; text-transform: uppercase; margin-bottom: 2px; }
@@ -108,6 +113,7 @@
           <strong style="color:#86efac;">Alumno registrado</strong>
           <span class="badge" id="f-sync">Enviado</span>
         </div>
+        <div class="saludo-banner" id="f-saludo">Bienvenido</div>
         <div class="grid">
           <div class="cell"><small>Nombre</small><span id="f-nombre">-</span></div>
           <div class="cell"><small>Género</small><span id="f-genero">-</span></div>
@@ -164,14 +170,51 @@
     let lastAt = 0;
     let rows = [];
 
-    const keyStore = () => "asist_v5_" + usuario;
-    const keyClear = () => "asist_clr_v5_" + usuario;
+    const keyStore = () => "asist_v6_" + usuario;
+    const keyClear = () => "asist_clr_v6_" + usuario;
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.addEventListener("voiceschanged", () => {
+        window.speechSynthesis.getVoices();
+      });
+    }
 
     function normGen(v) {
       const g = String(v || "").trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       if (["M","MASC","MASCULINO","HOMBRE","VARON"].includes(g)) return "MASCULINO";
       if (["F","FEM","FEMENINO","MUJER"].includes(g)) return "FEMENINO";
       return "";
+    }
+
+    function primerNombre(nombreCompleto) {
+      const limpio = String(nombreCompleto || "").trim().split(/\s+/)[0] || "";
+      if (!limpio) return "";
+      return limpio.charAt(0).toUpperCase() + limpio.slice(1).toLowerCase();
+    }
+
+    function hablarBienvenida(nombreCompleto, genero) {
+      try {
+        if (!("speechSynthesis" in window)) return;
+        const nombre = primerNombre(nombreCompleto);
+        const g = normGen(genero);
+        const saludo = g === "FEMENINO" ? "Bienvenida" : "Bienvenido";
+        const frase = nombre ? `${saludo} ${nombre}` : saludo;
+
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(frase);
+        utter.lang = "es-SV";
+        utter.rate = 0.96;
+        utter.pitch = 1.18;
+        utter.volume = 0.65;
+
+        const voices = window.speechSynthesis.getVoices() || [];
+        const vozSutil =
+          voices.find((v) => /es/i.test(v.lang) && /paulina|sofia|camila|lucia|elena|monica|google español/i.test(v.name)) ||
+          voices.find((v) => /es/i.test(v.lang));
+        if (vozSutil) utter.voice = vozSutil;
+
+        window.speechSynthesis.speak(utter);
+      } catch (_) {}
     }
 
     function formatDia(v) {
@@ -248,6 +291,10 @@
 
     function showFicha(rec) {
       locked = true;
+      const primero = primerNombre(rec.nombre);
+      const g = normGen(rec.genero);
+      const saludo = g === "FEMENINO" ? "Bienvenida" : "Bienvenido";
+      document.getElementById("f-saludo").textContent = primero ? `${saludo} ${primero}` : saludo;
       document.getElementById("f-nombre").textContent = rec.nombre || "-";
       document.getElementById("f-genero").textContent = rec.genero || "-";
       document.getElementById("f-nie").textContent = rec.nie || rec.codigo || "-";
@@ -259,6 +306,7 @@
       document.getElementById("cam-wrap").style.display = "none";
       document.getElementById("ficha").style.display = "block";
       stopCam();
+      hablarBienvenida(rec.nombre, rec.genero);
     }
 
     async function sendRec(rec) {
