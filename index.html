@@ -378,17 +378,33 @@
       localStorage.setItem(storageKey(), JSON.stringify(registros.slice(0, 500)));
     }
 
+    function normalizarGeneroCliente(val) {
+      const g = String(val || "")
+        .trim()
+        .toUpperCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+      if (["M", "MASC", "MASCULINO", "HOMBRE", "VARON"].includes(g)) return "MASCULINO";
+      if (["F", "FEM", "FEMENINO", "MUJER"].includes(g)) return "FEMENINO";
+      return "";
+    }
+
     function parsearQR(codigo) {
       const map = {};
-      String(codigo).split("|").forEach((parte) => {
+      String(codigo || "").split("|").forEach((parte) => {
         const idx = parte.indexOf(":");
         if (idx > -1) {
-          map[parte.slice(0, idx).trim().toUpperCase()] = parte.slice(idx + 1).trim();
+          const k = parte.slice(0, idx)
+            .trim()
+            .toUpperCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+          map[k] = parte.slice(idx + 1).trim();
         }
       });
       return {
         nombre: map.NOM || map.NOMBRE || codigo || "-",
-        genero: map.GEN || map.GENERO || map["GÉNERO"] || "-",
+        genero: normalizarGeneroCliente(map.GEN || map.GENERO || map.SEXO || "") || "-",
         nie: map.NIE || "-",
         grado: map.GRD || map.GRADO || "-",
         resp: map.RESP || map.RESPONSABLE || "-",
@@ -585,6 +601,12 @@
             hoja: DESTINO_HOJA,
             usuario: rec.usuario,
             codigo: rec.codigo,
+            nie: rec.nie || "",
+            nombre: rec.nombre || "",
+            genero: rec.genero || "",
+            grado: rec.grado || "",
+            responsable: rec.responsable || "",
+            dui: rec.dui || "",
             dia: rec.dia,
             hora: rec.hora,
             timestamp: rec.timestamp
@@ -639,7 +661,12 @@
       const rec = {
         usuario: usuarioActual,
         codigo,
+        nie: parsed.nie !== "-" ? parsed.nie : (/^\d{5,12}$/.test(codigo.trim()) ? codigo.trim() : ""),
+        nombre: parsed.nombre !== "-" ? parsed.nombre : "",
         genero: parsed.genero !== "-" ? parsed.genero : "",
+        grado: parsed.grado !== "-" ? parsed.grado : "",
+        responsable: parsed.resp !== "-" ? parsed.resp : "",
+        dui: parsed.dui !== "-" ? parsed.dui : "",
         dia: now.toLocaleDateString("es-SV"),
         hora: now.toLocaleTimeString("es-SV", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
         timestamp: now.toISOString(),
@@ -677,9 +704,9 @@
       let masc = 0;
       let fem = 0;
       propios.forEach((r) => {
-        const g = String(r.genero || parsearQR(r.codigo).genero || "").trim().toUpperCase();
-        if (g.startsWith("M")) masc++;
-        else if (g.startsWith("F")) fem++;
+        const g = normalizarGeneroCliente(r.genero || parsearQR(r.codigo).genero || "");
+        if (g === "MASCULINO") masc++;
+        else if (g === "FEMENINO") fem++;
       });
       const resumenEl = document.getElementById("resumen-genero");
       if (resumenEl) {
