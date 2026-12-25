@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Asistencia 2027 - Escáner QR</title>
+  <title>Asistencia 2027</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -11,298 +11,125 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #22c55e;
-      --accent-hover: #16a34a;
       --danger: #ef4444;
       --border: #334155;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      padding: 12px;
-    }
-    .container {
-      width: 100%;
-      max-width: 720px;
-      margin: 0 auto;
-      display: grid;
-      gap: 14px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      overflow: hidden;
-    }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+    .wrap { max-width: 720px; margin: 0 auto; display: grid; gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
     h1, h2, h3 { margin: 0 0 10px; }
-    label { display: block; font-size: 0.9rem; color: var(--muted); margin-bottom: 6px; }
+    label { display: block; font-size: 0.88rem; color: var(--muted); margin-bottom: 6px; }
     select, input, button {
-      width: 100%;
-      padding: 11px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      font-size: 1rem;
-      margin-bottom: 10px;
+      width: 100%; padding: 11px 12px; border-radius: 8px;
+      border: 1px solid var(--border); font-size: 1rem; margin-bottom: 10px;
     }
     select, input { background: #0f172a; color: var(--text); }
-    button {
-      background: var(--accent);
-      color: #052e16;
-      font-weight: 700;
-      border: none;
-      cursor: pointer;
-    }
-    button:hover { background: var(--accent-hover); }
-    button.secondary { background: #334155; color: var(--text); }
-    button.danger { background: var(--danger); color: #fff; }
+    button { background: var(--accent); color: #052e16; font-weight: 700; border: none; cursor: pointer; }
+    button.sec { background: #334155; color: var(--text); }
+    button.err { background: var(--danger); color: #fff; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; }
     .row > * { flex: 1 1 140px; margin-bottom: 0; }
-
-    .reader-frame {
-      position: relative;
-      width: 100%;
-      max-width: 440px;
-      margin: 0 auto;
-      border-radius: 12px;
-      overflow: hidden;
-      background: #000;
-      border: 1px solid var(--border);
-      aspect-ratio: 4 / 3;
-      max-height: 56vh;
+    .box {
+      width: 100%; max-width: 480px; margin: 0 auto; aspect-ratio: 4 / 3;
+      border-radius: 12px; overflow: hidden; background: #000; border: 1px solid var(--border);
     }
-    #reader {
-      width: 100% !important;
-      height: 100% !important;
-      border: none !important;
-    }
-    #reader video,
-    #reader canvas {
-      width: 100% !important;
-      height: 100% !important;
-      object-fit: cover !important;
-      border-radius: 0 !important;
-    }
-    #reader img[alt="Info icon"] { display: none !important; }
-
-    @media (min-width: 768px) {
-      body { padding: 20px; }
-      .reader-frame { max-width: 520px; aspect-ratio: 16 / 10; max-height: 52vh; }
-    }
-
-    .status {
-      font-size: 0.9rem;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      margin-top: 10px;
-      word-break: break-word;
-    }
-
-    .alumno-panel {
-      display: none;
-      margin-top: 4px;
-      padding: 16px;
-      border-radius: 12px;
-      background: #0b2e1b;
-      border: 1px solid #22c55e;
-      color: #dcfce7;
-    }
-    .alumno-panel-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-    .alumno-panel-title {
-      font-weight: 800;
-      font-size: 1.05rem;
-      color: #86efac;
-    }
-    .alumno-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    .alumno-campo {
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(134, 239, 172, 0.25);
-      border-radius: 8px;
-      padding: 9px 11px;
-    }
-    .alumno-campo small {
-      display: block;
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: #86efac;
-      margin-bottom: 2px;
-    }
-    .alumno-campo span {
-      font-size: 0.95rem;
-      font-weight: 600;
-      color: #f8fafc;
-      word-break: break-word;
-    }
-    .alumno-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    .alumno-actions button { margin: 0; }
-    .alumno-actions-sub {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 10px;
-    }
-    .alumno-actions-sub button { flex: 1 1 140px; margin: 0; }
-
+    #reader, #reader video, #reader canvas { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+    .status { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #0f172a; border: 1px solid var(--border); font-size: 0.9rem; }
+    .ficha { display: none; padding: 14px; border-radius: 10px; background: #0b2e1b; border: 1px solid var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin: 10px 0 12px; }
+    .cell { background: rgba(15, 23, 42, 0.75); border-radius: 8px; padding: 8px 10px; }
+    .cell small { display: block; font-size: 0.72rem; color: #86efac; text-transform: uppercase; }
     .table-wrap { overflow-x: auto; margin-top: 10px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
     th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; white-space: nowrap; }
-    th { background: #0f172a; color: #cbd5e1; }
-    .badge {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: #14532d;
-      color: #86efac;
-      font-size: 0.8rem;
-      font-weight: 600;
-    }
+    th { background: #0f172a; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #14532d; color: #86efac; font-size: 0.8rem; }
   </style>
 </head>
 <body>
-  <div class="container">
+  <div class="wrap">
     <div class="card" id="login-card">
       <h1>Asistencia 2027</h1>
-      <p style="color: var(--muted); margin-top: 0;">Selecciona tu usuario e ingresa tu clave para activar el escáner.</p>
-
       <label for="usuario">Usuario</label>
       <select id="usuario">
-        <option value="">-- Selecciona un usuario --</option>
-        <option value="NURIA">NURIA</option>
-        <option value="VIMA">VIMA</option>
-        <option value="CECI">CECI</option>
-        <option value="YOLANDA">YOLANDA</option>
-        <option value="RUBEN">RUBEN</option>
-        <option value="SARA">SARA</option>
-        <option value="LUPE">LUPE</option>
-        <option value="LORENA">LORENA</option>
-        <option value="SAUL">SAUL</option>
-        <option value="TOMAS">TOMAS</option>
-        <option value="SANDRA">SANDRA</option>
-        <option value="INGLES">INGLES</option>
-        <option value="ABDIAS">ABDIAS</option>
-        <option value="OSCAR">OSCAR</option>
-        <option value="DANIELA">DANIELA</option>
-        <option value="CARLOS">CARLOS</option>
-        <option value="ALEX">ALEX</option>
-        <option value="OSLOW ADMINISTRADOR">OSLOW ADMINISTRADOR</option>
+        <option value="">-- Selecciona --</option>
+        <option>NURIA</option><option>VIMA</option><option>CECI</option><option>YOLANDA</option>
+        <option>RUBEN</option><option>SARA</option><option>LUPE</option><option>LORENA</option>
+        <option>SAUL</option><option>TOMAS</option><option>SANDRA</option><option>INGLES</option>
+        <option>ABDIAS</option><option>OSCAR</option><option>DANIELA</option><option>CARLOS</option>
+        <option>ALEX</option><option>OSLOW ADMINISTRADOR</option>
       </select>
-
       <label for="clave">Clave</label>
-      <input type="password" id="clave" placeholder="Escribe tu clave" autocomplete="current-password" />
-
-      <button type="button" id="btn-ingresar">Ingresar</button>
-      <div class="status" id="login-status">Listo para iniciar sesión.</div>
+      <input type="password" id="clave" placeholder="Clave" autocomplete="current-password" />
+      <button type="button" id="btn-login">Ingresar</button>
+      <div class="status" id="login-msg">Listo.</div>
     </div>
 
-    <div class="card" id="scanner-card" style="display: none;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+    <div class="card" id="app-card" style="display:none;">
+      <div class="row" style="align-items:center; margin-bottom:10px;">
         <div>
           <h2 style="margin:0;">Escáner QR</h2>
-          <small style="color:var(--muted);">Usuario activo: <span class="badge" id="usuario-activo"></span></small>
+          <small style="color:var(--muted);">Usuario: <span class="badge" id="user-badge"></span></small>
         </div>
-        <button type="button" class="secondary" id="btn-salir" style="width:auto; margin:0;">Salir</button>
+        <button type="button" class="sec" id="btn-logout" style="width:auto; flex:0 0 auto;">Salir</button>
       </div>
 
-      <div id="camera-section">
-        <label for="camara-select">Cámara</label>
-        <select id="camara-select"></select>
-
-        <div class="reader-frame">
-          <div id="reader"></div>
+      <div id="cam-wrap">
+        <label for="cam-select">Cámara</label>
+        <select id="cam-select"></select>
+        <div class="box"><div id="reader"></div></div>
+        <div class="row" style="margin-top:10px;">
+          <button type="button" id="btn-start">Activar</button>
+          <button type="button" class="sec" id="btn-stop">Detener</button>
+          <button type="button" class="sec" id="btn-photo">Foto QR</button>
         </div>
-
-        <div class="row" style="margin-top: 12px;">
-          <button type="button" id="btn-activar">Activar cámara</button>
-          <button type="button" class="secondary" id="btn-detener">Detener cámara</button>
-          <button type="button" class="secondary" id="btn-foto">Leer foto QR</button>
-        </div>
-        <input type="file" id="qr-file-input" accept="image/*" capture="environment" style="display:none;" />
-
-        <div style="margin-top: 14px;">
-          <label for="nie-manual">Ingresar NIE</label>
-          <div class="row">
-            <input type="text" id="nie-manual" inputmode="numeric" placeholder="Escribe el NIE del estudiante" />
-            <button type="button" id="btn-registrar-nie">Registrar</button>
-          </div>
+        <input type="file" id="file-qr" accept="image/*" capture="environment" style="display:none;" />
+        <label for="nie-input" style="margin-top:10px;">NIE manual</label>
+        <div class="row">
+          <input type="text" id="nie-input" inputmode="numeric" placeholder="Escribe el NIE" />
+          <button type="button" id="btn-nie">Registrar</button>
         </div>
       </div>
 
-      <div class="alumno-panel" id="alumno-panel">
-        <div class="alumno-panel-header">
-          <div class="alumno-panel-title">Alumno ingresado</div>
-          <span class="badge" id="alumno-sync-badge">Enviado</span>
+      <div class="ficha" id="ficha">
+        <div class="row" style="align-items:center;">
+          <strong style="color:#86efac;">Alumno registrado</strong>
+          <span class="badge" id="f-sync" style="justify-self:end;">Enviado</span>
         </div>
-
-        <div class="alumno-grid">
-          <div class="alumno-campo"><small>Nombre</small><span id="f-nombre">-</span></div>
-          <div class="alumno-campo"><small>Género</small><span id="f-genero">-</span></div>
-          <div class="alumno-campo"><small>NIE</small><span id="f-nie">-</span></div>
-          <div class="alumno-campo"><small>Grado</small><span id="f-grado">-</span></div>
-          <div class="alumno-campo"><small>Responsable</small><span id="f-resp">-</span></div>
-          <div class="alumno-campo"><small>DUI</small><span id="f-dui">-</span></div>
-          <div class="alumno-campo"><small>Hora</small><span id="f-hora">-</span></div>
+        <div class="grid">
+          <div class="cell"><small>Nombre</small><span id="f-nombre">-</span></div>
+          <div class="cell"><small>Género</small><span id="f-genero">-</span></div>
+          <div class="cell"><small>NIE</small><span id="f-nie">-</span></div>
+          <div class="cell"><small>Grado</small><span id="f-grado">-</span></div>
+          <div class="cell"><small>Responsable</small><span id="f-resp">-</span></div>
+          <div class="cell"><small>DUI</small><span id="f-dui">-</span></div>
+          <div class="cell"><small>Hora</small><span id="f-hora">-</span></div>
         </div>
-
-        <div class="alumno-actions">
-          <button type="button" id="btn-escanear-otro">Escanear otro</button>
-          <button type="button" class="danger" id="btn-salir-ficha">Salir</button>
-        </div>
-
-        <div class="alumno-actions-sub">
-          <button type="button" class="secondary" id="btn-agregar-nie">Ingresar otro NIE</button>
-          <button type="button" class="secondary" id="btn-ver-camara">Ver cámara sin escanear</button>
+        <div class="row">
+          <button type="button" id="btn-next">Escanear otro</button>
+          <button type="button" class="err" id="btn-exit">Salir</button>
         </div>
       </div>
 
-      <div class="status" id="scan-status">Esperando escaneo...</div>
+      <div class="status" id="scan-msg">Esperando lectura...</div>
     </div>
 
-    <div class="card" id="records-card" style="display: none;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+    <div class="card" id="list-card" style="display:none;">
+      <div class="row" style="align-items:center;">
         <div>
-          <h3 style="margin:0;">Mis registros de asistencia</h3>
-          <div id="resumen-genero" style="color: var(--muted); font-size: 0.9rem; margin-top: 6px;">
-            Masculinos: 0 · Femeninos: 0 · Total: 0
-          </div>
+          <h3 style="margin:0;">Registros</h3>
+          <div id="resumen" style="color:var(--muted); font-size:0.9rem;">Masculinos: 0 · Femeninos: 0 · Total: 0</div>
         </div>
-        <div class="row" style="width:auto;">
-          <button type="button" class="secondary" id="btn-excel" style="width:auto; margin:0;">Descargar Excel</button>
-          <button type="button" class="danger" id="btn-limpiar" style="width:auto; margin:0;">Limpiar</button>
+        <div class="row" style="width:auto; flex:0 0 auto;">
+          <button type="button" class="sec" id="btn-xls" style="width:auto;">Excel</button>
+          <button type="button" class="err" id="btn-clear" style="width:auto;">Limpiar</button>
         </div>
       </div>
-
       <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>Usuario</th>
-              <th>Código QR / NIE</th>
-              <th>Día</th>
-              <th>Hora</th>
-              <th>Sync</th>
-            </tr>
-          </thead>
-          <tbody id="tabla-registros"></tbody>
+          <thead><tr><th>Usuario</th><th>NIE</th><th>Día</th><th>Hora</th><th>Sync</th></tr></thead>
+          <tbody id="tbody"></tbody>
         </table>
       </div>
     </div>
@@ -310,306 +137,123 @@
 
   <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyGs6AJRQpSFwM2vXU2KqDS0_93DHqt1si3QEmqrl1Xx4p8nVQPd2EQ_5ql-jxlF-WhsQ/exec";
-    const DESTINO_HOJA = "ASISTENCIA_2027";
-    const STORAGE_PREFIX = "asistencia_2027_user_v2_";
-    const LIMPIAR_PREFIX = "asistencia_2027_limpio_v2_";
-
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzvmQsiLDTdsrpvwR_2H7x5NkKSN9BImnFm-HQQl-Cwq20fPRZRrjOef9C3F7YpUNN7Fw/exec";
+    const HOJA = "ASISTENCIA_2027";
     const CLAVES = {
-      "NURIA": "alf1", "VIMA": "alf2", "CECI": "alf3", "YOLANDA": "alf4",
-      "RUBEN": "alf5", "SARA": "alf6", "LUPE": "alf7", "LORENA": "alf8",
-      "SAUL": "alf9", "TOMAS": "alf10", "SANDRA": "alf11", "INGLES": "alf12",
-      "ABDIAS": "alf13", "OSCAR": "alf14", "DANIELA": "alf15", "CARLOS": "alf16",
-      "ALEX": "alf17", "OSLOW ADMINISTRADOR": "1982"
+      NURIA:"alf1", VIMA:"alf2", CECI:"alf3", YOLANDA:"alf4", RUBEN:"alf5", SARA:"alf6",
+      LUPE:"alf7", LORENA:"alf8", SAUL:"alf9", TOMAS:"alf10", SANDRA:"alf11", INGLES:"alf12",
+      ABDIAS:"alf13", OSCAR:"alf14", DANIELA:"alf15", CARLOS:"alf16", ALEX:"alf17",
+      "OSLOW ADMINISTRADOR":"1982"
     };
 
-    let usuarioActual = "";
-    let html5QrCode = null;
-    let ultimoCodigo = "";
-    let ultimoTiempo = 0;
-    let pausadoPorLectura = false;
-    let registros = [];
-    let audioCtx = null;
-    let sincronizando = false;
+    let usuario = "";
+    let qr = null;
+    let locked = false;
+    let lastCode = "";
+    let lastAt = 0;
+    let rows = [];
 
-    function storageKey() {
-      return STORAGE_PREFIX + usuarioActual;
-    }
+    const keyStore = () => "asist_v4_" + usuario;
+    const keyClear = () => "asist_clr_v4_" + usuario;
 
-    function limpiarKey() {
-      return LIMPIAR_PREFIX + usuarioActual;
-    }
-
-    function reproducirBeep() {
-      try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        if (!audioCtx) audioCtx = new Ctx();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-
-        const ahora = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(980, ahora);
-        osc.frequency.setValueAtTime(1320, ahora + 0.08);
-
-        gain.gain.setValueAtTime(0.001, ahora);
-        gain.gain.exponentialRampToValueAtTime(0.18, ahora + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, ahora + 0.22);
-
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(ahora);
-        osc.stop(ahora + 0.24);
-      } catch (_) {}
-    }
-
-    function setLoginStatus(msg) {
-      document.getElementById("login-status").textContent = msg;
-    }
-
-    function setScanStatus(msg) {
-      document.getElementById("scan-status").textContent = msg;
-    }
-
-    function guardarStorage() {
-      if (!usuarioActual) return;
-      localStorage.setItem(storageKey(), JSON.stringify(registros.slice(0, 500)));
-    }
-
-    function normalizarGeneroCliente(val) {
-      const g = String(val || "")
-        .trim()
-        .toUpperCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "");
-      if (["M", "MASC", "MASCULINO", "HOMBRE", "VARON"].includes(g)) return "MASCULINO";
-      if (["F", "FEM", "FEMENINO", "MUJER"].includes(g)) return "FEMENINO";
+    function normGen(v) {
+      const g = String(v || "").trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      if (["M","MASC","MASCULINO","HOMBRE","VARON"].includes(g)) return "MASCULINO";
+      if (["F","FEM","FEMENINO","MUJER"].includes(g)) return "FEMENINO";
       return "";
     }
 
-    function parsearQR(codigo) {
+    function parseQR(code) {
       const map = {};
-      String(codigo || "").split("|").forEach((parte) => {
-        const idx = parte.indexOf(":");
-        if (idx > -1) {
-          const k = parte.slice(0, idx)
-            .trim()
-            .toUpperCase()
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "");
-          map[k] = parte.slice(idx + 1).trim();
-        }
+      String(code || "").split("|").forEach((p) => {
+        const i = p.indexOf(":");
+        if (i > -1) map[p.slice(0, i).trim().toUpperCase()] = p.slice(i + 1).trim();
       });
       return {
-        nombre: map.NOM || map.NOMBRE || codigo || "-",
-        genero: normalizarGeneroCliente(map.GEN || map.GENERO || map.SEXO || "") || "-",
-        nie: map.NIE || "-",
-        grado: map.GRD || map.GRADO || "-",
-        resp: map.RESP || map.RESPONSABLE || "-",
-        dui: map.DUI || "-"
+        nie: map.NIE || (/^\d{5,12}$/.test(String(code || "").trim()) ? String(code).trim() : ""),
+        nombre: map.NOM || map.NOMBRE || "",
+        genero: normGen(map.GEN || map.GENERO || map.SEXO || ""),
+        grado: map.GRD || map.GRADO || "",
+        responsable: map.RESP || map.RESPONSABLE || "",
+        dui: map.DUI || ""
       };
     }
 
-    function mostrarAlumnoIngresado(rec) {
-      pausadoPorLectura = true;
-      const datos = parsearQR(rec.codigo);
-      document.getElementById("f-nombre").textContent = rec.nombre || datos.nombre;
-      document.getElementById("f-genero").textContent = rec.genero || datos.genero;
-      document.getElementById("f-nie").textContent = rec.nie || (datos.nie !== "-" ? datos.nie : rec.codigo);
-      document.getElementById("f-grado").textContent = rec.grado || datos.grado;
-      document.getElementById("f-resp").textContent = rec.responsable || datos.resp;
-      document.getElementById("f-dui").textContent = rec.dui || datos.dui;
+    function beep() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.frequency.value = 1040;
+        g.gain.value = 0.12;
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + 0.15);
+      } catch (_) {}
+    }
+
+    function saveLocal() {
+      if (usuario) localStorage.setItem(keyStore(), JSON.stringify(rows.slice(0, 500)));
+    }
+
+    function esc(v) {
+      return String(v ?? "").replace(/&/g,"&").replace(/</g,"<").replace(/>/g,">");
+    }
+
+    function render() {
+      const tb = document.getElementById("tbody");
+      tb.innerHTML = "";
+      let m = 0, f = 0;
+      rows.forEach((r) => {
+        const g = normGen(r.genero);
+        if (g === "MASCULINO") m++; else if (g === "FEMENINO") f++;
+        const tr = document.createElement("tr");
+        [r.usuario, r.nie || r.codigo, r.dia, r.hora, r.sync || "Local"].forEach((val) => {
+          const td = document.createElement("td");
+          td.textContent = String(val ?? "");
+          tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+      });
+      document.getElementById("resumen").textContent = `Masculinos: ${m} · Femeninos: ${f} · Total: ${rows.length}`;
+    }
+
+    function showFicha(rec) {
+      locked = true;
+      document.getElementById("f-nombre").textContent = rec.nombre || "-";
+      document.getElementById("f-genero").textContent = rec.genero || "-";
+      document.getElementById("f-nie").textContent = rec.nie || rec.codigo || "-";
+      document.getElementById("f-grado").textContent = rec.grado || "-";
+      document.getElementById("f-resp").textContent = rec.responsable || "-";
+      document.getElementById("f-dui").textContent = rec.dui || "-";
       document.getElementById("f-hora").textContent = `${rec.dia} · ${rec.hora}`;
-      document.getElementById("alumno-sync-badge").textContent = rec.sync || "Local";
-
-      document.getElementById("camera-section").style.display = "none";
-      document.getElementById("alumno-panel").style.display = "block";
-      detenerCamara();
+      document.getElementById("f-sync").textContent = rec.sync || "Local";
+      document.getElementById("cam-wrap").style.display = "none";
+      document.getElementById("ficha").style.display = "block";
+      stopCam();
     }
 
-    async function escanearOtro() {
-      pausadoPorLectura = false;
-      ultimoCodigo = "";
-      document.getElementById("alumno-panel").style.display = "none";
-      document.getElementById("camera-section").style.display = "block";
-      setScanStatus("Reactivando cámara...");
-      await arrancarCamara();
-    }
-
-    function agregarOtroNie() {
-      pausadoPorLectura = false;
-      ultimoCodigo = "";
-      document.getElementById("alumno-panel").style.display = "none";
-      document.getElementById("camera-section").style.display = "block";
-      const inp = document.getElementById("nie-manual");
-      inp.focus();
-      setScanStatus("Escribe el NIE del estudiante para registrar.");
-    }
-
-    async function verCamaraSinEscanear() {
-      document.getElementById("alumno-panel").style.display = "none";
-      document.getElementById("camera-section").style.display = "block";
-      setScanStatus("Cámara visible (lectura pausada). Pulsa 'Escanear otro' o 'Activar cámara'.");
-    }
-
-    function iniciarSesion() {
-      const user = document.getElementById("usuario").value.trim();
-      const pass = document.getElementById("clave").value.trim();
-      if (!user) return setLoginStatus("Selecciona un usuario.");
-      if (!pass) return setLoginStatus("Escribe tu clave.");
-      const esperada = CLAVES[user];
-      if (!esperada) return setLoginStatus("Usuario no válido.");
-      const ok = user === "OSLOW ADMINISTRADOR" ? pass === esperada : pass.toLowerCase() === esperada.toLowerCase();
-      if (!ok) return setLoginStatus("Clave incorrecta para " + user + ".");
-
-      usuarioActual = user;
-      pausadoPorLectura = false;
-      document.getElementById("alumno-panel").style.display = "none";
-      document.getElementById("camera-section").style.display = "block";
-      document.getElementById("clave").value = "";
-      document.getElementById("usuario-activo").textContent = user;
-      document.getElementById("login-card").style.display = "none";
-      document.getElementById("scanner-card").style.display = "block";
-      document.getElementById("records-card").style.display = "block";
-      cargarRegistros();
-      sincronizarDesdeNube();
-      prepararCamaras();
-    }
-
-    async function cerrarSesion() {
-      await detenerCamara();
-      usuarioActual = "";
-      registros = [];
-      pausadoPorLectura = false;
-      document.getElementById("alumno-panel").style.display = "none";
-      document.getElementById("camera-section").style.display = "block";
-      document.getElementById("scanner-card").style.display = "none";
-      document.getElementById("records-card").style.display = "none";
-      document.getElementById("login-card").style.display = "block";
-      setLoginStatus("Sesión cerrada.");
-    }
-
-    async function prepararCamaras() {
-      const select = document.getElementById("camara-select");
-      select.innerHTML = '<option value="">Cámara trasera (automática)</option>';
-      try {
-        if (typeof Html5Qrcode === "undefined") {
-          return setScanStatus("Librería QR no cargó. Usa 'Leer foto QR' o Ingresar NIE.");
-        }
-        const cameras = await Html5Qrcode.getCameras();
-        if (cameras && cameras.length) {
-          cameras.forEach((cam, i) => {
-            const opt = document.createElement("option");
-            opt.value = cam.id;
-            opt.textContent = cam.label || "Cámara " + (i + 1);
-            if (/back|rear|environment|trasera/i.test(opt.textContent)) opt.selected = true;
-            select.appendChild(opt);
-          });
-        }
-        await arrancarCamara();
-      } catch (e) {
-        setScanStatus("Permiso de cámara pendiente. Pulsa 'Activar cámara'.");
-      }
-    }
-
-    function onDecoded(txt) {
-      if (pausadoPorLectura) return;
-      const now = Date.now();
-      const clean = (txt || "").trim();
-      if (!clean || (clean === ultimoCodigo && now - ultimoTiempo < 2500)) return;
-      ultimoCodigo = clean;
-      ultimoTiempo = now;
-      reproducirBeep();
-      guardarRegistro(clean);
-    }
-
-    async function arrancarCamara() {
-      try {
-        if (typeof Html5Qrcode === "undefined") {
-          return setScanStatus("Librería QR no cargó.");
-        }
-        await detenerCamara();
-        if (!html5QrCode) html5QrCode = new Html5Qrcode("reader", { verbose: false });
-
-        const selectedId = document.getElementById("camara-select").value;
-        const config = {
-          fps: 12,
-          qrbox: (w, h) => {
-            const side = Math.max(150, Math.min(w, h) * 0.72);
-            return { width: side, height: side };
-          }
-        };
-
-        const intentos = selectedId
-          ? [{ deviceId: { exact: selectedId } }, { facingMode: "environment" }, "environment"]
-          : [{ facingMode: "environment" }, "environment"];
-
-        let ultimoError = null;
-        for (const src of intentos) {
-          try {
-            await html5QrCode.start(src, config, onDecoded, () => {});
-            setScanStatus("Cámara activa y enfocando QR.");
-            return;
-          } catch (err) {
-            ultimoError = err;
-          }
-        }
-        throw ultimoError || new Error("No se pudo abrir ninguna cámara.");
-      } catch (e) {
-        const detalle = (e && (e.message || e.name)) ? (e.name ? `${e.name}: ${e.message}` : e.message) : String(e);
-        setScanStatus("Error de cámara: " + detalle + " — Usa 'Leer foto QR' o Ingresar NIE.");
-      }
-    }
-
-    async function detenerCamara() {
-      if (html5QrCode && html5QrCode.isScanning) {
-        try { await html5QrCode.stop(); await html5QrCode.clear(); } catch (_) {}
-      }
-    }
-
-    async function leerFotoQR(file) {
-      if (!file || pausadoPorLectura) return;
-      try {
-        if (!html5QrCode) html5QrCode = new Html5Qrcode("reader", { verbose: false });
-        const result = await html5QrCode.scanFile(file, true);
-        onDecoded(result);
-      } catch (_) {
-        setScanStatus("No se detectó QR en la foto. Intenta con mejor luz o Ingresar NIE.");
-      }
-    }
-
-    function registrarNieManual() {
-      const inp = document.getElementById("nie-manual");
-      const val = inp.value.trim();
-      if (!val) return setScanStatus("Escribe el NIE del estudiante.");
-      inp.value = "";
-      reproducirBeep();
-      guardarRegistro(val);
-    }
-
-    async function enviarRegistro(rec) {
+    async function sendRec(rec) {
       if (!APPS_SCRIPT_URL) return "Local";
-      if (typeof navigator !== "undefined" && navigator.onLine === false) return "Pendiente";
+      if (navigator.onLine === false) return "Pendiente";
       try {
         await fetch(APPS_SCRIPT_URL, {
           method: "POST",
           mode: "no-cors",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            hoja: DESTINO_HOJA,
+            hoja: HOJA,
             usuario: rec.usuario,
             codigo: rec.codigo,
-            nie: rec.nie || "",
-            nombre: rec.nombre || "",
-            genero: rec.genero || "",
-            grado: rec.grado || "",
-            responsable: rec.responsable || "",
-            dui: rec.dui || "",
+            nie: rec.nie,
+            nombre: rec.nombre,
+            genero: rec.genero,
+            grado: rec.grado,
+            responsable: rec.responsable,
+            dui: rec.dui,
             dia: rec.dia,
-            hora: rec.hora,
-            timestamp: rec.timestamp
+            hora: rec.hora
           })
         });
         return "Enviado";
@@ -618,194 +262,163 @@
       }
     }
 
-    async function sincronizarDesdeNube() {
-      if (sincronizando || !APPS_SCRIPT_URL || !usuarioActual) return;
-      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
-
-      sincronizando = true;
+    async function syncCloud() {
+      if (!usuario || !APPS_SCRIPT_URL || navigator.onLine === false) return;
       try {
-        const pendientes = registros.filter((r) => r.sync === "Pendiente" || r.sync === "Enviando...");
-        for (const rec of pendientes) {
-          rec.sync = await enviarRegistro(rec);
-        }
-
-        const url = `${APPS_SCRIPT_URL}?accion=listar&usuario=${encodeURIComponent(usuarioActual)}`;
-        const resp = await fetch(url, { cache: "no-store" });
-        const data = await resp.json();
+        const res = await fetch(`${APPS_SCRIPT_URL}?accion=listar&usuario=${encodeURIComponent(usuario)}`, { cache: "no-store" });
+        const data = await res.json();
         if (data && data.ok && Array.isArray(data.registros)) {
-          const limpiadoEn = localStorage.getItem(limpiarKey()) || "";
-          const remotosPropios = data.registros
-            .filter((r) => String(r.usuario || "").trim().toUpperCase() === usuarioActual)
-            .filter((r) => !limpiadoEn || String(r.timestamp || "") > limpiadoEn);
-
-          const clavesRemotas = new Set(remotosPropios.map((r) => `${r.timestamp}|${r.codigo}`));
-          const pendientesLocales = registros.filter(
-            (r) => r.sync === "Pendiente" && !clavesRemotas.has(`${r.timestamp}|${r.codigo}`)
-          );
-
-          registros = [...pendientesLocales, ...remotosPropios].slice(0, 500);
-          guardarStorage();
-          renderTabla();
+          const clr = localStorage.getItem(keyClear()) || "";
+          const remote = data.registros.filter((r) => !clr || `${r.dia} ${r.hora}` > clr);
+          const pending = rows.filter((r) => r.sync === "Pendiente");
+          rows = [...pending, ...remote].slice(0, 500);
+          saveLocal();
+          render();
         }
-      } catch (_) {
-        guardarStorage();
-        renderTabla();
-      } finally {
-        sincronizando = false;
-      }
+      } catch (_) {}
     }
 
-    async function guardarRegistro(codigo) {
+    async function registerCode(code) {
+      const clean = String(code || "").trim();
+      if (!clean) return;
       const now = new Date();
-      const parsed = parsearQR(codigo);
+      const p = parseQR(clean);
       const rec = {
-        usuario: usuarioActual,
-        codigo,
-        nie: parsed.nie !== "-" ? parsed.nie : (/^\d{5,12}$/.test(codigo.trim()) ? codigo.trim() : ""),
-        nombre: parsed.nombre !== "-" ? parsed.nombre : "",
-        genero: parsed.genero !== "-" ? parsed.genero : "",
-        grado: parsed.grado !== "-" ? parsed.grado : "",
-        responsable: parsed.resp !== "-" ? parsed.resp : "",
-        dui: parsed.dui !== "-" ? parsed.dui : "",
+        usuario,
+        codigo: clean,
+        nie: p.nie,
+        nombre: p.nombre,
+        genero: p.genero,
+        grado: p.grado,
+        responsable: p.responsable,
+        dui: p.dui,
         dia: now.toLocaleDateString("es-SV"),
         hora: now.toLocaleTimeString("es-SV", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
-        timestamp: now.toISOString(),
-        sync: APPS_SCRIPT_URL ? "Enviando..." : "Local"
+        sync: "Enviando..."
       };
-      registros.unshift(rec);
-      guardarStorage();
-      renderTabla();
-      setScanStatus("Registrado: " + codigo);
+      rows.unshift(rec);
+      saveLocal();
+      render();
+      beep();
+      rec.sync = await sendRec(rec);
+      saveLocal();
+      render();
+      showFicha(rec);
+      setTimeout(syncCloud, 1200);
+    }
 
-      rec.sync = await enviarRegistro(rec);
-      guardarStorage();
-      renderTabla();
-      mostrarAlumnoIngresado(rec);
-
-      if (/^\d{5,12}$/.test(codigo.trim())) {
-        setTimeout(() => sincronizarDesdeNube(), 1200);
+    async function stopCam() {
+      if (qr && qr.isScanning) {
+        try { await qr.stop(); await qr.clear(); } catch (_) {}
       }
     }
 
-    function cargarRegistros() {
+    async function startCam() {
       try {
-        registros = JSON.parse(localStorage.getItem(storageKey()) || "[]");
-      } catch (_) {
-        registros = [];
+        await stopCam();
+        if (!qr) qr = new Html5Qrcode("reader", { verbose: false });
+        const camId = document.getElementById("cam-select").value;
+        const src = camId ? { deviceId: { exact: camId } } : { facingMode: "environment" };
+        await qr.start(src, { fps: 12, qrbox: { width: 240, height: 240 } }, (txt) => {
+          if (locked) return;
+          const t = Date.now();
+          if (txt === lastCode && t - lastAt < 2500) return;
+          lastCode = txt; lastAt = t;
+          registerCode(txt);
+        }, () => {});
+        document.getElementById("scan-msg").textContent = "Cámara activa.";
+      } catch (e) {
+        document.getElementById("scan-msg").textContent = "Cámara no disponible: usa Foto QR o NIE manual.";
       }
-      renderTabla();
     }
 
-    function renderTabla() {
-      const tb = document.getElementById("tabla-registros");
-      tb.innerHTML = "";
-      const propios = registros.filter((r) => !usuarioActual || String(r.usuario || "").toUpperCase() === usuarioActual);
-
-      let masc = 0;
-      let fem = 0;
-      propios.forEach((r) => {
-        const g = normalizarGeneroCliente(r.genero || parsearQR(r.codigo).genero || "");
-        if (g === "MASCULINO") masc++;
-        else if (g === "FEMENINO") fem++;
-      });
-      const resumenEl = document.getElementById("resumen-genero");
-      if (resumenEl) {
-        resumenEl.textContent = `Masculinos: ${masc} · Femeninos: ${fem} · Total: ${propios.length}`;
-      }
-
-      if (!propios.length) {
-        const tr = document.createElement("tr");
-        const td = document.createElement("td");
-        td.colSpan = 5;
-        td.style.color = "var(--muted)";
-        td.style.textAlign = "center";
-        td.textContent = "Sin escaneos todavía para " + usuarioActual + ".";
-        tr.appendChild(td);
-        tb.appendChild(tr);
-        return;
-      }
-      propios.forEach((r) => {
-        const tr = document.createElement("tr");
-        [r.usuario, r.codigo, r.dia, r.hora, r.sync || "Local"].forEach((val) => {
-          const td = document.createElement("td");
-          td.textContent = String(val ?? "");
-          tr.appendChild(td);
+    async function initCams() {
+      const sel = document.getElementById("cam-select");
+      sel.innerHTML = '<option value="">Trasera (automática)</option>';
+      try {
+        const cams = await Html5Qrcode.getCameras();
+        (cams || []).forEach((c, i) => {
+          const op = document.createElement("option");
+          op.value = c.id;
+          op.textContent = c.label || `Cámara ${i + 1}`;
+          if (/back|rear|environment|trasera/i.test(op.textContent)) op.selected = true;
+          sel.appendChild(op);
         });
-        tb.appendChild(tr);
-      });
+      } catch (_) {}
+      await startCam();
     }
 
-    function escaparHtml(v) {
-      return String(v ?? "")
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">");
+    function login() {
+      const u = document.getElementById("usuario").value.trim();
+      const k = document.getElementById("clave").value.trim();
+      if (!u || !CLAVES[u]) return (document.getElementById("login-msg").textContent = "Usuario inválido.");
+      const ok = u === "OSLOW ADMINISTRADOR" ? k === CLAVES[u] : k.toLowerCase() === CLAVES[u].toLowerCase();
+      if (!ok) return (document.getElementById("login-msg").textContent = "Clave incorrecta.");
+      usuario = u;
+      locked = false;
+      document.getElementById("user-badge").textContent = usuario;
+      document.getElementById("login-card").style.display = "none";
+      document.getElementById("app-card").style.display = "block";
+      document.getElementById("list-card").style.display = "block";
+      try { rows = JSON.parse(localStorage.getItem(keyStore()) || "[]"); } catch (_) { rows = []; }
+      render();
+      syncCloud();
+      initCams();
     }
 
-    function exportarExcel() {
-      const propios = registros.filter((r) => !usuarioActual || String(r.usuario || "").toUpperCase() === usuarioActual);
-      if (!propios.length) return;
+    async function logout() {
+      await stopCam();
+      usuario = ""; rows = []; locked = false;
+      document.getElementById("ficha").style.display = "none";
+      document.getElementById("cam-wrap").style.display = "block";
+      document.getElementById("app-card").style.display = "none";
+      document.getElementById("list-card").style.display = "none";
+      document.getElementById("login-card").style.display = "block";
+    }
 
-      const filas = propios.map((r) => {
-        const d = parsearQR(r.codigo);
-        return `<tr>
-          <td>${escaparHtml(r.usuario)}</td>
-          <td>${escaparHtml(r.nie || (d.nie !== "-" ? d.nie : r.codigo))}</td>
-          <td>${escaparHtml(r.nombre || d.nombre)}</td>
-          <td>${escaparHtml(r.genero || d.genero)}</td>
-          <td>${escaparHtml(r.grado || d.grado)}</td>
-          <td>${escaparHtml(r.responsable || d.resp)}</td>
-          <td>${escaparHtml(r.dui || d.dui)}</td>
-          <td>${escaparHtml(r.dia)}</td>
-          <td>${escaparHtml(r.hora)}</td>
-          <td>${escaparHtml(r.sync || "Local")}</td>
-        </tr>`;
-      }).join("");
-
-      const html = `<html><head><meta charset="UTF-8"></head><body><table border="1">
-        <thead><tr>
-          <th>Usuario</th><th>NIE</th><th>Nombre</th><th>Género</th><th>Grado</th>
-          <th>Responsable</th><th>DUI</th><th>Día</th><th>Hora</th><th>Sync</th>
-        </tr></thead>
-        <tbody>${filas}</tbody>
-      </table></body></html>`;
-
+    document.getElementById("btn-login").addEventListener("click", login);
+    document.getElementById("clave").addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
+    document.getElementById("btn-logout").addEventListener("click", logout);
+    document.getElementById("btn-exit").addEventListener("click", logout);
+    document.getElementById("cam-select").addEventListener("change", startCam);
+    document.getElementById("btn-start").addEventListener("click", startCam);
+    document.getElementById("btn-stop").addEventListener("click", stopCam);
+    document.getElementById("btn-photo").addEventListener("click", () => document.getElementById("file-qr").click());
+    document.getElementById("file-qr").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (!qr) qr = new Html5Qrcode("reader", { verbose: false });
+      try { registerCode(await qr.scanFile(file, true)); }
+      catch (_) { document.getElementById("scan-msg").textContent = "No se detectó QR en la foto."; }
+    });
+    document.getElementById("btn-nie").addEventListener("click", () => {
+      const inp = document.getElementById("nie-input");
+      if (!inp.value.trim()) return;
+      registerCode(inp.value.trim());
+      inp.value = "";
+    });
+    document.getElementById("btn-next").addEventListener("click", async () => {
+      locked = false; lastCode = "";
+      document.getElementById("ficha").style.display = "none";
+      document.getElementById("cam-wrap").style.display = "block";
+      await startCam();
+    });
+    document.getElementById("btn-clear").addEventListener("click", () => {
+      if (!confirm("¿Limpiar registros locales?")) return;
+      rows = [];
+      localStorage.setItem(keyClear(), new Date().toLocaleString("sv-SE"));
+      saveLocal(); render();
+    });
+    document.getElementById("btn-xls").addEventListener("click", () => {
+      if (!rows.length) return;
+      const bodyRows = rows.map((r) => `<tr><td>${esc(r.usuario)}</td><td>${esc(r.nie||r.codigo)}</td><td>${esc(r.nombre)}</td><td>${esc(r.genero)}</td><td>${esc(r.grado)}</td><td>${esc(r.responsable)}</td><td>${esc(r.dui)}</td><td>${esc(r.dia)}</td><td>${esc(r.hora)}</td><td>${esc(r.sync||"Local")}</td></tr>`).join("");
+      const html = `<html><head><meta charset="UTF-8"></head><table border="1"><thead><tr><th>Usuario</th><th>NIE</th><th>Nombre</th><th>Género</th><th>Grado</th><th>Responsable</th><th>DUI</th><th>Día</th><th>Hora</th><th>Sync</th></tr></thead><tbody>${bodyRows}</tbody></table></html>`;
       const blob = new Blob(["\ufeff" + html], { type: "application/vnd.ms-excel;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      const fecha = new Date().toISOString().slice(0, 10);
-      a.href = url;
-      a.download = `asistencia_2027_${usuarioActual.toLowerCase().replace(/\s+/g, "_")}_${fecha}.xls`;
+      a.href = URL.createObjectURL(blob);
+      a.download = `asistencia_${usuario.toLowerCase()}_${new Date().toISOString().slice(0,10)}.xls`;
       a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function limpiarHistorial() {
-      if (!confirm("¿Limpiar el control diario de " + usuarioActual + "? (Asegúrate de haber descargado tu Excel; lo ya enviado a Sheets no se borra).")) return;
-      registros = [];
-      localStorage.setItem(limpiarKey(), new Date().toISOString());
-      guardarStorage();
-      renderTabla();
-    }
-
-    const fileInput = document.getElementById("qr-file-input");
-    document.getElementById("btn-ingresar").addEventListener("click", iniciarSesion);
-    document.getElementById("clave").addEventListener("keydown", (e) => { if (e.key === "Enter") iniciarSesion(); });
-    document.getElementById("btn-salir").addEventListener("click", cerrarSesion);
-    document.getElementById("btn-salir-ficha").addEventListener("click", cerrarSesion);
-    document.getElementById("camara-select").addEventListener("change", arrancarCamara);
-    document.getElementById("btn-activar").addEventListener("click", arrancarCamara);
-    document.getElementById("btn-detener").addEventListener("click", detenerCamara);
-    document.getElementById("btn-foto").addEventListener("click", () => fileInput.click());
-    fileInput.addEventListener("change", (e) => leerFotoQR(e.target.files && e.target.files[0]));
-    document.getElementById("btn-registrar-nie").addEventListener("click", registrarNieManual);
-    document.getElementById("nie-manual").addEventListener("keydown", (e) => { if (e.key === "Enter") registrarNieManual(); });
-    document.getElementById("btn-escanear-otro").addEventListener("click", escanearOtro);
-    document.getElementById("btn-agregar-nie").addEventListener("click", agregarOtroNie);
-    document.getElementById("btn-ver-camara").addEventListener("click", verCamaraSinEscanear);
-    document.getElementById("btn-excel").addEventListener("click", exportarExcel);
-    document.getElementById("btn-limpiar").addEventListener("click", limpiarHistorial);
-    window.addEventListener("online", sincronizarDesdeNube);
+    });
   </script>
 </body>
 </html>
